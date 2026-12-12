@@ -240,22 +240,24 @@ function goldFrame(k){if(ROYAL)return ROYAL;const T=k.THREE;
     if(Math.abs(x)>.17&&z>.03&&y<-.2)return Math.sin(y*62)>0?lapis:gold;                                              // the hanging ends
     return Math.sin(Math.hypot(x*.85,(y-.1)*1.05)*58+.6)>-.05?gold:lapis};
   const g=S.clay('pharaoh',{cell:.0185,ops:[B([0,.26,-.04],[.35,.3,.28],.04),B([.33,-.06,-.06],[.2,.36,.13],.09).both(),L([.3,-.2,.04],[.23,-.6,.12],.1,.1,.04).both(),
-    L([0,-.2,0],[0,-.6,0],.17,.2,.06),B([0,-.66,.02],[.43,.13,.19],.05),B([0,.02,.14],[.232,.29,.21],.02),B([0,-.2,.26],[.1,.07,.08],.06),B([.12,-.06,.25],[.085,.09,.08],.06).both(),
-    B([0,.25,.17],[.262,.04,.17],.015),L([.035,.155,.335],[.16,.15,.275],.02,.013,.02).both(),L([0,.12,.345],[0,.015,.395],.02,.034,.025),B([.026,.008,.365],[.022,.018,.025],.012).both(),
-    B([.028,-.083,.332],[.05,.016,.028],.014).both(),B([0,-.112,.328],[.052,.018,.028],.014),B([.262,.04,.1],[.03,.075,.05],.015).both(),
+    L([0,-.2,0],[0,-.6,0],.17,.2,.06),B([0,-.66,.02],[.43,.13,.19],.05),B([0,.02,.14],[.232,.29,.21],.02),B([0,-.2,.26],[.1,.07,.08],.06),B([.125,-.02,.235],[.075,.08,.075],.07).both(),
+    B([0,.25,.17],[.262,.04,.17],.015),L([.03,.138,.345],[.165,.168,.272],.022,.014,.018).both(),L([0,.12,.345],[0,.015,.395],.02,.034,.025),B([.026,.008,.365],[.022,.018,.025],.012).both(),
+    L([0,-.088,.342],[.062,-.1,.318],.0135,.007,.01).both(),L([0,-.114,.336],[.046,-.12,.318],.013,.007,.01).both(),B([.262,.04,.1],[.03,.075,.05],.015).both(),
     L([0,-.25,.27],[0,-.6,.34],.04,.055,.01),L([0,.27,.3],[0,.46,.35],.032,.04,.02),B([0,.4,.335],[.06,.075,.03],.02),B([0,.51,.39],[.042,.036,.065],.02)],col});g.userData.keep=1;
   const skin=shimmer(new T.MeshStandardMaterial({vertexColors:true,metalness:.8,roughness:.3,envMapIntensity:1.45,emissive:0x2e1a04}),T);
   const rim2=shimmer(new T.MeshStandardMaterial({color:0xf2ae2c,metalness:1,roughness:.3,envMapIntensity:1.15,emissive:0x1c0f00}),T);
+  const lap=new T.MeshStandardMaterial({color:0x12349a,metalness:.35,roughness:.25,envMapIntensity:1}),skin2=new T.MeshStandardMaterial({color:0xf2ae2c,metalness:.8,roughness:.3,envMapIntensity:1.3,emissive:0x2e1a04});
   const add=(geo,mat,p,r=[0,0,0],sc=[1,1,1])=>{geo.userData.keep=1;const m=new T.Mesh(geo,mat);m.position.set(...p);m.rotation.set(...r);m.scale.set(...sc);head.add(m);return m};add(g,skin,[0,0,0]);
   const white=new T.MeshStandardMaterial({color:0xfff8ea,roughness:.2}),ink=new T.MeshStandardMaterial({color:0x0c0a14,roughness:.25}),ball=new T.SphereGeometry(1,14,10);
   for(const s of[-1,1]){add(ball,ink,[s*.1,.088,.318],[0,s*.35,0],[.072,.036,.03]);add(ball,white,[s*.1,.088,.326],[0,s*.35,0],[.056,.024,.03]);add(ball,ink,[s*.1,.089,.35],[0,s*.3,0],[.023,.024,.012]);
    add(new T.BoxGeometry(.09,.012,.012),ink,[s*.195,.075,.265],[0,s*.75,s*-.12])}
   add(ball,new T.MeshStandardMaterial({color:0xff2438,emissive:0x8a0812,roughness:.08}),[0,.4,.372],[0,0,0],[.028,.036,.018]);
-  // a stepped plinth under the shoulders: gold, with a lapis band
-  const lap=new T.MeshStandardMaterial({color:0x12349a,metalness:.5,roughness:.18,envMapIntensity:1.4}),slab=(w,h,d,y,m)=>{const g=k.block?k.block(w,h,d,.02):new T.BoxGeometry(w,h,d);return add(g,m,[0,y,.02])};
-  slab(.86,.1,.56,-.8,rim2);slab(.8,.09,.5,-.89,lap);slab(.94,.1,.62,-.98,rim2);
-  // they stand up out of the corner, as the pyramids do: the plinth rests on the frame and the crown rises towards the player
-  const G=new T.Group(),stand=new T.Group();head.scale.setScalar(.84);head.position.set(0,.86,0);stand.add(head);stand.scale.setScalar(.5);stand.position.set(0,-.13,.03);stand.rotation.x=.5;G.add(stand);G.userData.turn=.26;head=G;return G};
+  // a firm, straight mouth: no smile
+  const lip=new T.MeshStandardMaterial({color:0x5a3408,metalness:.6,roughness:.4});add(ball,lip,[0,-.092,.333],[0,0,0],[.062,.0085,.02]);add(ball,skin2,[0,-.074,.332],[0,0,0],[.056,.014,.024]);add(ball,skin2,[0,-.112,.326],[0,0,0],[.046,.015,.024]);
+  // part of the frame: a square gold block that joins the two edges, a dark blue panel let into it, and the king standing
+  // straight in front of it, looking right at you
+  const G=new T.Group(),blk=(w,d,z,m,b)=>{const sh=new T.Shape(),a=w/2-b;sh.moveTo(-a,-a);sh.lineTo(a,-a);sh.lineTo(a,a);sh.lineTo(-a,a);sh.closePath();const g=new T.ExtrudeGeometry(sh,{depth:d-2*b,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:3});g.userData.keep=1;const o=new T.Mesh(g,m);o.position.z=z+b;G.add(o);return o};
+  blk(.66,.5,-.42,rim2,.035);blk(.54,.03,.075,lap,.008);head.scale.setScalar(.4);head.position.set(0,.045,.13);G.add(head);G.userData.turn=0;head=G;return G};
  return ROYAL={rim,rimGeo,corner,stud:new T.MeshStandardMaterial({color:0xf2b432,metalness:1,roughness:.3,envMapIntensity:1.1})}}
 window.THEME3D=THEME3D;
 })();
