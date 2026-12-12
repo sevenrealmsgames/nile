@@ -757,6 +757,9 @@ html.world :is(.frame,.panel,#ov,#more){cursor:auto}
 html.world .panel{background:#183563ee}
 /* power-ups: small round buttons like the ones at the top, so the board and all five fit on one screen. They float
    gently, and now and then one of them glints like the pieces on the board */
+/* room for the busts that stand on the top corners; the goal is always in front of them */
+#gbar{position:relative;z-index:3}html.gl3d .play .frame,html.gl3d .play:not(:has(>#foe)) .frame{margin-top:14px}
+.play .boost .bb .bdg.by{display:inline-flex;align-items:center;gap:2px;font-size:12px;right:-10px}.play .boost .bb .bdg.by svg{width:13px;height:13px;filter:none}
 .play .boost{margin-top:2px}.play .boost h2{display:none}
 .play .boost .bgrid{gap:clamp(8px,2.6vw,20px);align-items:flex-start;padding:6px 0 0}
 .play .boost .bb{flex:0 0 auto;width:54px;height:54px;min-height:0;max-width:none;padding:0;gap:0;margin-bottom:18px;border-radius:50%;border-width:2.5px;box-shadow:0 0 0 2px #ffd36a33,0 0 14px #ffcf4a55,inset 0 2px 0 #ffffff30,0 5px 10px #000a}
@@ -774,10 +777,10 @@ html .play .boost .bgrid .bb.ready::before{content:"";position:absolute;left:8px
 .bgrid .bb:nth-child(2){--pd:-1.3s;--pg:-7.8s}.bgrid .bb:nth-child(3){--pd:-2.4s;--pg:-2.6s}.bgrid .bb:nth-child(4){--pd:-.7s;--pg:-10.4s}.bgrid .bb:nth-child(5){--pd:-3s;--pg:-5.2s}
 html .play .boost .bgrid .bb.ready{animation-delay:var(--pd,0s)!important}html .play .boost .bgrid .bb.ready::before{animation-delay:var(--pg,0s)!important}
 @media(max-width:560px){.play>#foe .fsvg.has3d{height:96px}.play .boost .bb{width:49px;height:49px}.play .boost .bb svg{width:29px;height:29px}.play .boost .bb .nm{font-size:11.5px}.play .boost .bgrid{justify-content:space-evenly;gap:4px}}
-@media(min-width:901px){header{padding-top:10px;padding-bottom:0}main{padding-top:4px}.play{gap:4px}.gl3d .frame{padding:calc(min(78vw,calc(100vh - 290px),600px)/11)}.gl3d #board{width:min(78vw,calc(100vh - 290px),600px)}}
+@media(min-width:901px){#gbar{gap:2px 12px}#gbar .gl{font-size:19px;margin:0;white-space:nowrap}#gbar .chip{font-size:16px;gap:4px;white-space:nowrap}#gbar .chip b{font-size:28px}#gbar .chip svg{width:30px;height:30px}header{padding-top:10px;padding-bottom:0}main{padding-top:4px}.play{gap:4px}.gl3d .frame{padding:calc(min(78vw,calc(100vh - 306px),600px)/11)}.gl3d #board{width:min(78vw,calc(100vh - 306px),600px)}}
 @media(prefers-reduced-motion:reduce){html .play .boost .bgrid .bb.ready,html .play .boost .bgrid .bb.ready::before{animation:none!important}}
 </style>
-<style>#journey.strolling :is(.vtop,.vbar,.vzoom,.vrace){visibility:hidden}#journey.strolling .jo:has(.jfoe,.basket,.statue,.jsign,.b3){opacity:0}#journey .jo{transition:opacity .4s}</style>
+<style>.catbang{position:absolute;z-index:6;pointer-events:none;font:900 64px/1 system-ui,sans-serif;color:#fff;-webkit-text-stroke:3px #b8301c;text-shadow:0 4px 0 #7a1408,0 8px 14px #0008;transform:translate(-50%,-100%);animation:cbang .65s cubic-bezier(.2,1.6,.4,1) both}@keyframes cbang{0%{transform:translate(-50%,-60%) scale(.2)}30%{transform:translate(-50%,-115%) scale(1.15) rotate(6deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-130%) scale(1)}}#journey.strolling :is(.vtop,.vbar,.vzoom,.vrace){visibility:hidden}#journey.strolling .jo:has(.jfoe,.basket,.statue,.jsign,.b3){opacity:0}#journey .jo{transition:opacity .4s}</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -2008,12 +2011,16 @@ function journey(ch){worldBehind(false);hideCard();VIL.hidden=true;const opening
  const prevSeen=seenUnlock;renderJourney();const cur=Math.min(unlocked,200)-1;
  if(opening){const fresh=prevSeen>0&&unlocked>prevSeen&&cur>=1,from=Math.max(prevSeen-1,cur-5,0);Map3D.token(fresh?from:cur);
   if(ch!=null&&ch!==frontArea())Map3D.flyTo(ch*25+2,0);else Map3D.flyTo(fresh?from:cur,0);
-  if(fresh)setTimeout(()=>Map3D.hop(from,cur,()=>SFX.land(0)).then(()=>{const[x,y]=Map3D.toScreen(cur);sparkle(x,y,14,'#ffe58a');dust(x,y,16);SFX.unlock()}),600)}
+  if(fresh)setTimeout(()=>(cur-from===1&&Map3D.walk?catGo(from):Map3D.hop(from,cur,()=>SFX.land(0))).then(()=>{const[x,y]=Map3D.toScreen(cur);sparkle(x,y,14,'#ffe58a');dust(x,y,16);SFX.unlock()}),600)}
  else if(ch!=null&&!fromVillage)Map3D.flyTo(ch*25+2,900);
  seenUnlock=unlocked}
-const strollOn=/[?&]look=[^&]*walk/.test(location.search);
+// a stroll or a startled dash, by chance, but never the same one three times running
+let gaits=[];function catGo(from){const n=gaits.length,same=n>1&&gaits[n-1]===gaits[n-2],zip=same?!gaits[n-1]:Math.random()<.5;gaits=[...gaits,zip].slice(-2);
+ return Map3D.walk(from,from+1,{zip,dust:(x,y,n)=>dust(x,y,n),on:w=>{if(w=='fright'){SFX.meow();catBang()}else if(w=='bolt')sweep(.5,500,2600,.45);else noise(.3,1600,.4)}})}
+// a comic-book '!' over her head
+function catBang(){const[x,y]=Map3D.catTop(),e=document.createElement('b');e.className='catbang';e.textContent='!';e.style.left=x+'px';e.style.top=y+'px';JRN.appendChild(e);setTimeout(()=>e.remove(),700)}
 async function stroll(from){seenUnlock=unlocked;journey();JRN.classList.add('strolling');Map3D.token(from);Map3D.flyTo(from,0);Map3D.zoomBy(1.65);const skip=()=>Map3D.hurry();JRN.addEventListener('pointerdown',skip);
- await sleep(550);await Map3D.walk(from,from+1);JRN.removeEventListener('pointerdown',skip);const[x,y]=Map3D.toScreen(from+1);sparkle(x,y,16,'#ffe58a');dust(x,y,12);SFX.unlock();await sleep(850);
+ await sleep(550);await catGo(from);JRN.removeEventListener('pointerdown',skip);const[x,y]=Map3D.toScreen(from+1);sparkle(x,y,16,'#ffe58a');dust(x,y,12);SFX.unlock();await sleep(850);
  JRN.classList.remove('strolling');Map3D.zoomBy(1/1.65);if(!JRN.hidden)intro(from+1)}
 function refreshMap(){if(!JRN.hidden){if(inVillage3D())village3D(mapCh);else renderJourney()}else valleyMenu(mapCh)}
 /* ---------- the 3D village: a real place beside the river that the player rebuilds ---------- */
@@ -2120,7 +2127,7 @@ function endTitle(){if(!titleEl)return;const t=titleEl;titleEl=null;t.classList.
 function onGo(e){const b=e.target.closest('button');if(!b||b.disabled||!b.dataset.go)return;const go=b.dataset.go,n=+b.dataset.n;
  if(go=='play'){prevStreak=null;start(n)}
  else if(go=='pick')intro(n);
- else if(go=='next'){if(strollOn&&journeyOK()&&Map3D.walk&&!RM&&unlocked===lv+2)stroll(lv);else intro(lv+1)}
+ else if(go=='next'){if(journeyOK()&&Map3D.walk&&!RM&&unlocked===lv+2)stroll(lv);else intro(lv+1)}
  else if(go=='again'){if(relaxed)start(0,true);else if(battle)foeIntro(battle.i);else intro(lv)}
  else if(go=='menu')menu();
  else if(go=='page')villageMenu(n);
@@ -2175,7 +2182,7 @@ function undo(){if(!undoS||busy||over)return;unhint();setSel(null);B.innerHTML='
 /* ---------- power-ups ---------- */
 function bhud(){const ts=totalStars();$('tstars').textContent='· '+ts+' ★ earned';
  $('bgrid').innerHTML=BO.map(b=>{const lock=ts<b.need,n=charges[b.id]||0,buy=!lock&&!n;
-  return `<button class="bb ${aim===b.id?'on':''} ${lock?'lock':buy?'buy':'ready'}" data-b="${b.id}" ${lock||(buy&&coins<30)||(b.id=='jar'&&relaxed)?'disabled':''} title="${b.name}: ${b.desc}${lock?' (unlocks at '+b.need+' stars)':buy?' (buy one for 30 coins)':''}" aria-label="${b.name}: ${lock?'unlocks at '+b.need+' stars':buy?'buy one for 30 coins':n+' ready. '+b.desc}"><svg viewBox="0 0 100 100">${b.svg}</svg><span class="nm">${b.name}</span>${lock?`<i class="bdg lk">🔒 ${b.need}★</i>`:buy?'<i class="bdg by">30 coins</i>':`<i class="bdg">${n}</i>`}<small>${b.desc}</small></button>`}).join('')}
+  return `<button class="bb ${aim===b.id?'on':''} ${lock?'lock':buy?'buy':'ready'}" data-b="${b.id}" ${lock||(buy&&coins<30)||(b.id=='jar'&&relaxed)?'disabled':''} title="${b.name}: ${b.desc}${lock?' (unlocks at '+b.need+' stars)':buy?' (buy one for 30 coins)':''}" aria-label="${b.name}: ${lock?'unlocks at '+b.need+' stars':buy?'buy one for 30 coins':n+' ready. '+b.desc}"><svg viewBox="0 0 100 100">${b.svg}</svg><span class="nm">${b.name}</span>${lock?`<i class="bdg lk">🔒 ${b.need}★</i>`:buy?'<i class="bdg by">'+COINI+'30</i>':`<i class="bdg">${n}</i>`}<small>${b.desc}</small></button>`}).join('')}
 $('bgrid').addEventListener('click',async e=>{const el=e.target.closest('.bb');if(!el||busy||over)return;const b=BO.find(x=>x.id==el.dataset.b);
  if(!(charges[b.id]>0)){if(coins>=30){coins-=30;charges[b.id]=1;save();bhud();hud();SFX.coin();tip(`Bought a ${b.name} for 30 coins.`)}return}
  if(b.aim){aim=aim===b.id?null:b.id;B.classList.toggle('aim',!!aim);setSel(null);tip(aim?(aim=='mallet'?'Click the charm you want to smash.':aim=='pot'?'Click the middle of the square you want to blast.':'Click any charm in the row you want to clear.'):'');bhud();return}

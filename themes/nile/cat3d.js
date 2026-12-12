@@ -98,7 +98,7 @@ const joy=piv([0,.045,.085],e);mesh(new T.TorusGeometry(.17,.017,8,28,Math.PI*.8
    mesh(fluff('wf',520,(i,n)=>{const a=(rn(i,1)-.5)*5.6,z=-.82+rn(i,2)*1.4,x=Math.sin(a)*.36,y=.89+Math.cos(a)*.35;return tuft([x,y,z],[Math.sin(a)*.8,y>1?.25:-.7,-.75],.2+rn(i,3)*.17,.075,wcol(x,y,z),[0,-.2,0])},[0,.9,-.1]),coat,wk);
    mesh(fluff('wr',240,(i,n)=>{const a=rn(i,1)*6.283,x=Math.sin(a)*.3,y=.98+Math.cos(a)*.3;return tuft([x,y,.55+rn(i,2)*.12],[Math.sin(a)*.8,Math.cos(a)*.5-.6,.35],.22+rn(i,3)*.18,.08,wht(x,y,0))},[0,1,.4]),coat,wk);
    const hi=S.clay(key+'whi',{cell:cell*.9,ops:[L([0,.04,0],[0,-.36,0],.16,.125,.05)],col:wht}),lw=S.clay(key+'wlo',{cell:cell*.8,ops:[L([0,0,0],[0,-.28,0],.125,.115,.05),B([0,-.31,.05],[.135,.085,.17],.05)],col:wht});
-   for(const[x,z,ph]of[[-.19,.4,0],[.19,.4,Math.PI],[-.19,-.54,Math.PI*1.1],[.19,-.54,Math.PI*.1]]){const a=piv([x,.74,z],wk),b=piv([0,-.35,0],a);mesh(hi,coat,a);mesh(lw,coat,b);legs.push({a,b,ph,back:z<0})}
+   for(const[x,z,ph]of[[-.19,.4,0],[.19,.4,Math.PI],[-.19,-.54,Math.PI*1.1],[.19,-.54,Math.PI*.1]]){const a=piv([x,.74,z],wk),b=piv([0,-.35,0],a);mesh(hi,coat,a);mesh(lw,coat,b);legs.push({a,b,ph,back:z<0,gal:(z<0?Math.PI*.95:0)+(x>0?.45:0)})}
    mesh(new T.TorusGeometry(.34,.055,8,28),gold,wk,[0,1.06,.5],[.35,0,0]);mesh(new T.SphereGeometry(.09,14,10),gold,wk,[0,.74,.72])}
   const stand=v=>{if(!wk||v===up)return;up=v;body.visible=!v;wk.visible=v;(v?wk:body).add(head);(v?wk:body).add(tail[0]);if(v)tail[0].position.set(0,1.02,-.8);else{head.position.set(0,1.36,.1);tail[0].position.set(.1,.22,-.55)}};
 
@@ -140,9 +140,11 @@ const joy=piv([0,.045,.085],e);mesh(new T.TorusGeometry(.17,.017,8,28,Math.PI*.8
    ears.forEach((e,i)=>{const f=Math.max(Math.pow(Math.max(0,sn(t*1.25+i*2.3)),26),Math.pow(Math.max(0,sn(t*.71+i*4.1+1)),34)),tw=f*sn(t*36);e.rotation.set(hop*-.55-w.lick*.06+f*.1,(i?-1:1)*f*.3,(i?-1:1)*(.22+tw*.36+f*.12+(i?w.rub*(.25+.2*Math.cos(cir)):0)))});
    tail.forEach((g,i)=>{const s2=t*(2.1+w.purr*.9)-i*.5;g.rotation.set(i===0?-1.25+hop*.5:.16+sn(s2*.7)*.05+hop*-.1,0,(i===0?-.5:i>4?-.28:-.06)+sn(s2)*(.115+.035*w.purr))});bell.rotation.z=sn(t*6)*(.06+.2*Math.max(w.purr,hop));
    // walking: o.step is the distance walked, in turns of her stride; each leg swings forward lifted and pushes back straight
-   if(up){const s=(o.step||0)*Math.PI*2;for(const g of legs){const p=s+g.ph,c=sn(p),lift=Math.max(0,Math.cos(p));g.a.rotation.x=-c*.52;g.b.rotation.x=(g.back?1:.9)*(.12+lift*.95)}
-    wk.position.y=Math.abs(sn(s))*.045;wk.rotation.z=sn(s)*.03;head.position.set(0,.84+sn(s*2)*.02,.56);head.rotation.set(.04+sn(s*2)*.035,(o.look||0)*.85+sn(t*.9)*.1,sn(s)*-.03);
-    tail.forEach((g,i)=>g.rotation.set(i===0?-.35:.1+(i>4?.16:0),0,sn(s*.5-i*.45)*.13))}};
+   if(up){const s=(o.step||0)*Math.PI*2;const run=o.run||0,fr=o.fright||0;   // run: 0 a walk, 1 a flat-out gallop; fright: every hair on end
+    for(const g of legs){const p=s+(run?g.gal:g.ph),c=sn(p),lift=Math.max(0,Math.cos(p));g.a.rotation.x=-c*(.52+run*.55)*(1-fr)+(g.back?.3:-.3)*fr;g.b.rotation.x=(g.back?1:.9)*(.12+lift*.95)}
+    wk.position.y=Math.abs(sn(s))*(.045+run*.16);wk.rotation.z=sn(s)*.03*(1-run);wk.rotation.x=run*sn(s+.6)*.13;wk.scale.set(1+fr*.12,1+fr*.1-run*.06,1+run*.1-fr*.06);head.position.set(0,.84+sn(s*2)*.02,.56);head.rotation.set(.04+sn(s*2)*.035-run*.12,(o.look||0)*(.85-run*.5)+sn(t*.9)*.1*(1-run),sn(s)*-.03);
+    if(fr||run)ears.forEach((e,i)=>e.rotation.set(-.55*Math.max(fr,run),(i?-1:1)*-.3*fr,(i?-1:1)*(.22+.5*fr)));for(const e of eyes)if(fr){e.open.visible=true;e.joy.visible=false;e.open.scale.y=1.16*(1+fr*.14)}
+    tail.forEach((g,i)=>{g.rotation.set(i===0?-.35-run*.75:(.1+(i>4?.16:0))*(1-fr)*(1-run*.5),0,(sn(s*.5-i*.45)*.13)*(1-fr)+fr*sn(t*55+i)*.035);const puff=1+fr*.5;g.scale.set(i?1:puff,1,i?1:puff)})}};
   root.userData.anim(0);return root}};
 window.THEME_CAT=THEME_CAT;
 })();

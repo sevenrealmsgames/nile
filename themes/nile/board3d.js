@@ -187,7 +187,7 @@ const THEME3D={
   const stone=k.noiseTex(256,[0xe8cc92,0xcfa866,0xf4e0b0,0xbf9450],0.45);stone.repeat.set(3,3);
   const medal=k.canvasTex(128,128,(x,w)=>{x.fillStyle='#1d4f9a';x.beginPath();x.arc(w/2,w/2,w/2,0,7);x.fill();x.fillStyle='#e9b949';x.beginPath();x.ellipse(w/2,w/2,w*0.2,w*0.26,0,0,7);x.fill();
    x.fillStyle='#b8401f';x.beginPath();x.arc(w/2,w*0.26,w*0.1,0,7);x.fill();x.strokeStyle='#e9b949';x.lineWidth=6;x.beginPath();x.moveTo(w*0.18,w*0.5);x.lineTo(w*0.32,w*0.5);x.moveTo(w*0.68,w*0.5);x.lineTo(w*0.82,w*0.5);x.stroke()});
-  const royal=/[?&]look=gold/.test(location.search)?goldFrame(k):{};
+  const royal=window.Sculpt3D?goldFrame(k):{};
   return{
    slab:new T.MeshStandardMaterial({color:0xffffff,map:stone,roughness:0.85,bumpMap:stone,bumpScale:3}),
    rim:new T.MeshStandardMaterial({color:0xffffff,map:rimTex,roughness:0.6,metalness:0.05}),
@@ -205,10 +205,10 @@ const time={value:0};THEME3D.time=time;let ROYAL=null;
 function shimmer(m,T){m.onBeforeCompile=s=>{s.uniforms.uT=time;
   s.vertexShader='varying vec3 vB;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vB=(modelMatrix*vec4(position,1.)).xyz/length(modelMatrix[0].xyz);');
   s.fragmentShader='varying vec3 vB;uniform float uT;float hB(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-   {float d=vB.x*.72+vB.y*.5,k=mod(d-uT*3.1,15.)-7.5,g=exp(-k*k*2.2)+.45*exp(-pow(k+.9,2.)*9.);
-    vec2 q=vB.xy*5.,c=floor(q),f=fract(q)-.5;float h=hB(c),tw=pow(max(0.,sin(uT*(.7+h)+h*90.)),60.)*step(.6,h);
+   {float d=vB.x*.72+vB.y*.5,k=mod(d-uT*1.7,19.)-9.5,g=exp(-k*k*2.6);
+    vec2 q=vB.xy*5.,c=floor(q),f=fract(q)-.5;float h=hB(c),tw=pow(max(0.,sin(uT*(.7+h)+h*90.)),60.)*step(.78,h);
     float st=max(0.,1.-length(f)*3.2);st=st*st+max(0.,1.-abs(f.x)*16.)*max(0.,1.-abs(f.y)*2.4)*.8+max(0.,1.-abs(f.y)*16.)*max(0.,1.-abs(f.x)*2.4)*.8;
-    totalEmissiveRadiance+=diffuseColor.rgb*(g*.75)+vec3(1.,.93,.7)*(g*.12+tw*st*1.3);}`)};return m}
+    totalEmissiveRadiance+=diffuseColor.rgb*(g*.2)+vec3(1.,.93,.7)*(tw*st*.55);}`)};return m}
 function goldFrame(k){if(ROYAL)return ROYAL;const T=k.THREE;
  // signs pressed into the gold: reeds, water, an eye, a sun, a looped cross, in panels between upright bars
  const sign=k.canvasTex(1024,128,(x,w,h)=>{x.fillStyle='#b8b8b8';x.fillRect(0,0,w,h);const S=64,n=w/S;x.lineCap='round';x.lineJoin='round';
@@ -223,7 +223,7 @@ function goldFrame(k){if(ROYAL)return ROYAL;const T=k.THREE;
    else{x.moveTo(X-18,Y-20);x.lineTo(X+18,Y-20);x.moveTo(X-18,Y+20);x.lineTo(X+18,Y+20);x.moveTo(X,Y-20);x.lineTo(X,Y+20)}
    x.stroke();x.strokeStyle='#e8e8e8';x.lineWidth=4;x.beginPath();x.moveTo(i*S,Y-32);x.lineTo(i*S,Y+32);x.stroke()}});
  sign.colorSpace=T.NoColorSpace;sign.wrapS=T.RepeatWrapping;
- const rim=shimmer(new T.MeshStandardMaterial({color:0xffbe32,metalness:1,roughness:.17,envMapIntensity:1.7,bumpMap:sign,bumpScale:3.2,emissive:0x2a1600}),T);
+ const rim=shimmer(new T.MeshStandardMaterial({color:0xf2ae2c,metalness:1,roughness:.3,envMapIntensity:1.15,bumpMap:sign,bumpScale:3.2,emissive:0x1c0f00}),T);
  // the moulding seen end on, from the outer edge (y = +) over the top to the inner edge
  const rimGeo=(len,w,d)=>{const pr=[],h=w/2,t=d/2,arc=(cy,cz,r,a0,a1,n)=>{for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;pr.push([cy+Math.cos(a)*r,cz+Math.sin(a)*r])}};
    pr.push([h+.06,-t]);arc(h-.04,t-.1,.1,0,Math.PI*.86,8);arc(0,t-.12,.135,Math.PI*.8,Math.PI*.2,0);pr.pop();for(let i=0;i<=8;i++){const u=i/8;pr.push([.125-.25*u,t-.055+Math.sin(u*Math.PI)*.055])}arc(-h+.07,t-.06,.075,Math.PI*.14,Math.PI,8);pr.push([-h,-t]);
@@ -244,13 +244,18 @@ function goldFrame(k){if(ROYAL)return ROYAL;const T=k.THREE;
     B([0,.25,.17],[.262,.04,.17],.015),L([.035,.155,.335],[.16,.15,.275],.02,.013,.02).both(),L([0,.12,.345],[0,.015,.395],.02,.034,.025),B([.026,.008,.365],[.022,.018,.025],.012).both(),
     B([.028,-.083,.332],[.05,.016,.028],.014).both(),B([0,-.112,.328],[.052,.018,.028],.014),B([.262,.04,.1],[.03,.075,.05],.015).both(),
     L([0,-.25,.27],[0,-.6,.34],.04,.055,.01),L([0,.27,.3],[0,.46,.35],.032,.04,.02),B([0,.4,.335],[.06,.075,.03],.02),B([0,.51,.39],[.042,.036,.065],.02)],col});g.userData.keep=1;
-  const skin=shimmer(new T.MeshStandardMaterial({vertexColors:true,metalness:.92,roughness:.2,envMapIntensity:1.7,emissive:0x241200}),T);
+  const skin=shimmer(new T.MeshStandardMaterial({vertexColors:true,metalness:.8,roughness:.3,envMapIntensity:1.45,emissive:0x2e1a04}),T);
+  const rim2=shimmer(new T.MeshStandardMaterial({color:0xf2ae2c,metalness:1,roughness:.3,envMapIntensity:1.15,emissive:0x1c0f00}),T);
   const add=(geo,mat,p,r=[0,0,0],sc=[1,1,1])=>{geo.userData.keep=1;const m=new T.Mesh(geo,mat);m.position.set(...p);m.rotation.set(...r);m.scale.set(...sc);head.add(m);return m};add(g,skin,[0,0,0]);
   const white=new T.MeshStandardMaterial({color:0xfff8ea,roughness:.2}),ink=new T.MeshStandardMaterial({color:0x0c0a14,roughness:.25}),ball=new T.SphereGeometry(1,14,10);
   for(const s of[-1,1]){add(ball,ink,[s*.1,.088,.318],[0,s*.35,0],[.072,.036,.03]);add(ball,white,[s*.1,.088,.326],[0,s*.35,0],[.056,.024,.03]);add(ball,ink,[s*.1,.089,.35],[0,s*.3,0],[.023,.024,.012]);
    add(new T.BoxGeometry(.09,.012,.012),ink,[s*.195,.075,.265],[0,s*.75,s*-.12])}
   add(ball,new T.MeshStandardMaterial({color:0xff2438,emissive:0x8a0812,roughness:.08}),[0,.4,.372],[0,0,0],[.028,.036,.018]);
-  head.scale.setScalar(.92);const G=new T.Group();head.position.set(0,.06,.06);head.rotation.x=.16;G.add(head);G.userData.turn=.22;head=G;return G};
- return ROYAL={rim,rimGeo,corner,stud:shimmer(new T.MeshStandardMaterial({color:0xffc63a,metalness:1,roughness:.2,envMapIntensity:1.6}),T)}}
+  // a stepped plinth under the shoulders: gold, with a lapis band
+  const lap=new T.MeshStandardMaterial({color:0x12349a,metalness:.5,roughness:.18,envMapIntensity:1.4}),slab=(w,h,d,y,m)=>{const g=k.block?k.block(w,h,d,.02):new T.BoxGeometry(w,h,d);return add(g,m,[0,y,.02])};
+  slab(.86,.1,.56,-.8,rim2);slab(.8,.09,.5,-.89,lap);slab(.94,.1,.62,-.98,rim2);
+  // they stand up out of the corner, as the pyramids do: the plinth rests on the frame and the crown rises towards the player
+  const G=new T.Group(),stand=new T.Group();head.scale.setScalar(.84);head.position.set(0,.86,0);stand.add(head);stand.position.set(0,-.3,.04);stand.rotation.x=.5;G.add(stand);G.userData.turn=.26;head=G;return G};
+ return ROYAL={rim,rimGeo,corner,stud:new T.MeshStandardMaterial({color:0xf2b432,metalness:1,roughness:.3,envMapIntensity:1.1})}}
 window.THEME3D=THEME3D;
 })();
