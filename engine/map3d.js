@@ -375,6 +375,18 @@ M3.hop=async function(from,to,onStep){hopping=true;for(let i=from;i<to;i++){cons
   easeTo(i+1-2,ms,null,latFor(i+1));
   await new Promise(res=>{const f=t=>{const k=Math.min(1,(t-t0)/ms);token.position.lerpVectors(a,b,k);token.position.y+=Math.sin(Math.PI*k)*4;if(token.userData.anim){const cd=Math.atan2(cam.position.x-token.position.x,cam.position.z-token.position.z)-dir;let d=dir+Math.atan2(Math.sin(cd),Math.cos(cd))*0.5-token.rotation.y;token.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*0.3}else token.rotation.y=dir;kick();if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
   tokenAt=i+1;onStep&&onStep(i+1)}hopping=false;placeToken(to)};
+// a stroll from one stop to the next: she steps onto the trail, follows its bends, and sits down at the new number
+let walking=false,stride=0,hurry=false;M3.hurry=()=>{hurry=true};
+M3.walk=async function(from,to){if(!token.userData.anim)return M3.hop(from,to);hopping=walking=true;hurry=false;
+ const ground=(x,u)=>pathD(x,u)<3.4?pathY(u)+0.12:Math.max(groundH(x,u),riverY(u)+0.3);
+ for(let i=from;i<to;i++){const A=tokenSpot(i),B=tokenSpot(i+1),l0=levelL(i),l1=levelL(i+1),p0=atL(l0),p1=atL(l1),n=40,pts=[];
+  for(let j=0;j<=n;j++){const k=j/n,p=atL(lerp(l0,l1,k)),q=Math.cos(Math.PI*k),o0=Math.max(0,q)**2,o1=Math.max(0,-q)**2,x=p.x+(A.x-p0.x)*o0+(B.x-p1.x)*o1,u=p.u+(-A.z-p0.u)*o0+(-B.z-p1.u)*o1-3.1*(1-o0-o1);pts.push(new T.Vector3(x,ground(x,u),-u))}
+  pts[0].copy(A);pts[n].copy(B);const at=[0];for(let j=1;j<=n;j++)at.push(at[j-1]+pts[j].distanceTo(pts[j-1]));const len=at[n],ms=Math.max(1700,len*135);easeTo(i+1-2,ms,null,latFor(i+1));
+  await new Promise(res=>{let d=0,t1=performance.now();const t0=t1,f=t=>{const dt=Math.min(0.05,(t-t1)/1000);t1=t;const ease=Math.min(1,0.35+(t-t0)/450,0.3+(len-d)/5);d=Math.min(len,d+dt*len/ms*1120*ease*(hurry?5:1));
+    let j=1;while(j<n&&at[j]<d)j++;const k=(d-at[j-1])/(at[j]-at[j-1]||1),q=pts[Math.min(n,j+2)];token.position.lerpVectors(pts[j-1],pts[j],k);stride=d/3.5;
+    const dx=q.x-token.position.x,dz=q.z-token.position.z;if(dx*dx+dz*dz>0.05){let a=Math.atan2(dx,dz)-token.rotation.y;token.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*7)}
+    kick();if(d<len-0.01)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});tokenAt=i+1}
+ hopping=walking=false;placeToken(to)};
 M3.toScreen=function(i){const p=markerPos(i);p.y+=2.4;p.project(cam);const r=opts.view.getBoundingClientRect();return[r.left+(p.x+1)/2*r.width,r.top+(1-p.y)/2*r.height]};
 
 /* ---------- touch, mouse and keys ---------- */
@@ -409,7 +421,7 @@ function frame(now){raf=0;if(document.hidden||!opts.active()){lastT=0;if(!docume
  if(!hopping&&!back){placeToken(tokenAt);
   // she turns to face you and gets on with being a cat; a carved piece just bobs
   if(token.userData.anim){const d=Math.atan2(cam.position.x-token.position.x,cam.position.z-token.position.z)+0.25-token.rotation.y;token.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*5)}else token.position.y+=Math.abs(Math.sin(t*2.2))*0.35}
- if(token.userData.anim&&!back)token.userData.anim(t,{hop:hopping?1:0,ph:5})
+ if(token.userData.anim&&!back)token.userData.anim(t,{hop:hopping&&!walking?1:0,walk:walking,step:stride,look:walking?Math.sin(Math.atan2(cam.position.x-token.position.x,cam.position.z-token.position.z)-token.rotation.y):0,ph:5})
  beam.material.opacity=0.18+0.12*Math.sin(t*3);beam.scale.set(1+0.05*Math.sin(t*3),1,1+0.05*Math.sin(t*3));
  if(waterMat&&waterMat.map)waterMat.map.offset.y-=dt*0.08;if(KIT.D)KIT.D.time.value=t;
  const tp=_t;

@@ -129,7 +129,7 @@ function layout(){const b=opts.board;W=b.clientWidth;if(!W)return;cw=W/N;tilt=(T
  traySig='';kick()}
 
 /* ---------- the tray: slab, raised rim, recessed slots, ridges between them, painted floor ---------- */
-function buildTray(){if(trayG){boardG.remove(trayG);trayG.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+function buildTray(){if(trayG){boardG.remove(trayG);trayG.traverse(o=>{if(o.geometry&&!o.geometry.userData.keep)o.geometry.dispose()})}
  const Y=TH.tray(KIT),g=new T.Group(),half=N/2,rw=Y.rimW,rh=Y.rimH,hole=(r,c)=>opts.isHole(r,c);trayG=g;
  const mesh=(geo,mat,x,y,z,cast=true)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.userData.cs=cast;m.castShadow=cast&&tier>0;m.receiveShadow=true;g.add(m);return m};
  const size=N+rw*2;
@@ -174,10 +174,11 @@ function buildTray(){if(trayG){boardG.remove(trayG);trayG.traverse(o=>{if(o.geom
   beltCells.forEach(([r,c,nr,nc])=>{const m=mesh(tg,tm,c+0.5-half,half-r-0.5,FLOOR+0.004,false);m.castShadow=false;m.rotation.z=Math.atan2(-(nr-r),nc-c)})}
  // the raised rim: painted band on top, carved stone sides, gold trim along the inside edge
  const rimMats=[Y.rimSide,Y.rimSide,Y.rimSide,Y.rimSide,Y.rim,Y.rimSide],rz=(FLOOR-0.25+rh)/2,rd=rh-(FLOOR-0.25);
- [[0,half+rw/2,0],[0,-half-rw/2,0],[-half-rw/2,0,1],[half+rw/2,0,1]].forEach(([x,y,v])=>{const m=mesh(new T.BoxGeometry(size,rw,rd),rimMats,x,y,rz);if(v)m.rotation.z=Math.PI/2;
+ [[0,half+rw/2,0],[0,-half-rw/2,0],[-half-rw/2,0,1],[half+rw/2,0,1]].forEach(([x,y,v])=>{const m=Y.rimGeo?mesh(Y.rimGeo(size,rw,rd),Y.rim,x,y,rz):mesh(new T.BoxGeometry(size,rw,rd),rimMats,x,y,rz);if(v)m.rotation.z=Math.PI/2*(Y.rimGeo?Math.sign(-x):1);else if(Y.rimGeo&&y<0)m.rotation.z=Math.PI;
   const t=mesh(new T.BoxGeometry(v?0.05:N+0.05,v?N+0.05:0.05,0.05),Y.stud,v?x+(x<0?rw/2:-rw/2):0,v?0:y+(y<0?rw/2:-rw/2),rh+0.01,false)});
  const md=new T.CylinderGeometry(Y.medalR,Y.medalR*1.08,0.16,32);md.rotateX(Math.PI/2);
- [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([sx,sy])=>{const m=mesh(md,[Y.medalRim,Y.medal,Y.medalRim],sx*(half+rw/2),sy*(half+rw/2),rh+0.08);m.rotation.z=0});
+ if(Y.corner){const C=Y.corner(tier);[[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([sx,sy])=>{const o=C.clone();o.position.set(sx*(half+rw/2),sy*(half+rw/2),rh);o.rotation.y=-sx*(C.userData.turn||0);o.traverse(m=>{if(m.isMesh){m.userData.cs=true;m.castShadow=tier>0;m.receiveShadow=true}});g.add(o)})}
+ else [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([sx,sy])=>{const m=mesh(md,[Y.medalRim,Y.medal,Y.medalRim],sx*(half+rw/2),sy*(half+rw/2),rh+0.08);m.rotation.z=0});
  boardG.add(g)}
 
 /* ---------- each frame: read every charm element and put its 3D twin where it is drawn ---------- */
@@ -300,6 +301,7 @@ function frame(now){raf=0;
  const dt=lastT?Math.min(0.05,(now-lastT)/1000):0.016;
  const gap=lastT?now-lastT:0,w0=performance.now();if(lastT&&!QY){frameMs.push(gap);if(frameMs.length>=90){frameMs.sort((a,b)=>a-b);const med=frameMs[45];frameMs=[];if(med>24&&tier>0)setTier(tier-1)}}lastT=now;
  const sig=opts.signature?opts.signature():'';if(sig!==traySig){traySig=sig;buildTray()}
+ if(TH.time)TH.time.value=now/1000;
  sync(now/1000,dt);cameraFx(now);R.render(scene,cam);if(QY&&gap)QY.frame(gap,performance.now()-w0);if(!raf)raf=requestAnimationFrame(frame)}
 function setTier(n){const was=R.shadowMap.enabled;tier=n;const t=TIERS[n],on=t.shadow>0;
  // during play, shadows are switched off by leaving the shadow picture empty: rebuilding every material would freeze the game

@@ -90,6 +90,18 @@ const joy=piv([0,.045,.085],e);mesh(new T.TorusGeometry(.17,.017,8,28,Math.PI*.8
   mesh(new T.TorusGeometry(.37,.06,10,36),gold,body,[0,1.3,.09],[Math.PI/2+.12,0,0],[1,1,1.25]);[-2,-1,0,1,2].forEach(i=>{const a=i*.5;mesh(new T.SphereGeometry(.05,12,10),new T.MeshStandardMaterial({color:i%2?0x2f7bff:0xff3a44,roughness:.15,emissive:i%2?0x0a2a7a:0x7a0a10}),body,[Math.sin(a)*.43,1.275,.09+Math.cos(a)*.43])});
   const bell=piv([0,1.2,.53],body);mesh(new T.SphereGeometry(.095,18,14),gold,bell,[0,-.07,0]);mesh(new T.BoxGeometry(.1,.016,.02),flat(0x5a3600),bell,[0,-.09,.088]);
 
+  // ---- on her feet: a second body for walking (journey map only). Head and tail move across to it when she gets up ----
+  let wk=null,legs=[],up=false;
+  if(low){wk=piv([0,0,0]);wk.visible=false;
+   const wcol=(x,y,z)=>{const g=rag(x,y,z),Y=y+g,Z=z+g;if(Y<.84||Z>.3)return wht(x,y,z);if(x>0)return Z>-.05?blk(x,y,z):Z>-.48?gin(x,y,z):wht(x,y,z);return tortie(x,y,z)};
+   mesh(S.clay(key+'wbody',{cell,ops:[L([0,.88,-.5],[0,.9,.36],.37,.36,.1),B([0,.92,.44],[.34,.4,.28],.1),B([.17,.8,-.52],[.22,.36,.33],.1).both()],col:wcol}),coat,wk);
+   mesh(fluff('wf',520,(i,n)=>{const a=(rn(i,1)-.5)*5.6,z=-.82+rn(i,2)*1.4,x=Math.sin(a)*.36,y=.89+Math.cos(a)*.35;return tuft([x,y,z],[Math.sin(a)*.8,y>1?.25:-.7,-.75],.2+rn(i,3)*.17,.075,wcol(x,y,z),[0,-.2,0])},[0,.9,-.1]),coat,wk);
+   mesh(fluff('wr',240,(i,n)=>{const a=rn(i,1)*6.283,x=Math.sin(a)*.3,y=.98+Math.cos(a)*.3;return tuft([x,y,.55+rn(i,2)*.12],[Math.sin(a)*.8,Math.cos(a)*.5-.6,.35],.22+rn(i,3)*.18,.08,wht(x,y,0))},[0,1,.4]),coat,wk);
+   const hi=S.clay(key+'whi',{cell:cell*.9,ops:[L([0,.04,0],[0,-.36,0],.16,.125,.05)],col:wht}),lw=S.clay(key+'wlo',{cell:cell*.8,ops:[L([0,0,0],[0,-.28,0],.125,.115,.05),B([0,-.31,.05],[.135,.085,.17],.05)],col:wht});
+   for(const[x,z,ph]of[[-.19,.4,0],[.19,.4,Math.PI],[-.19,-.54,Math.PI*1.1],[.19,-.54,Math.PI*.1]]){const a=piv([x,.74,z],wk),b=piv([0,-.35,0],a);mesh(hi,coat,a);mesh(lw,coat,b);legs.push({a,b,ph,back:z<0})}
+   mesh(new T.TorusGeometry(.34,.055,8,28),gold,wk,[0,1.06,.5],[.35,0,0]);mesh(new T.SphereGeometry(.09,14,10),gold,wk,[0,.74,.72])}
+  const stand=v=>{if(!wk||v===up)return;up=v;body.visible=!v;wk.visible=v;(v?wk:body).add(head);(v?wk:body).add(tail[0]);if(v)tail[0].position.set(0,1.02,-.8);else{head.position.set(0,1.36,.1);tail[0].position.set(.1,.22,-.55)}};
+
   // ---- how she moves ----
   const W={look:1,lick:0,rub:0,purr:0,wave:0,hop:0},DOWN=V(0,-1,0),d=V(),pole=V(),dir=V(),el=V(),to=V(),q=new T.Quaternion(),q2=new T.Quaternion(),e3=new T.Euler(),tmp=V(),tgt=V();let last=null,act='look',actT=0,blinkAt=1.5,blink=0,asked=null,askT=0;
   const inHead=(x,y,z)=>tmp.set(x,y,z).applyMatrix4(head.matrix);
@@ -97,7 +109,7 @@ const joy=piv([0,.045,.085],e);mesh(new T.TorusGeometry(.17,.017,8,28,Math.PI*.8
   const reach=(a,px,py,pz)=>{to.set(px,py,pz);d.copy(to).sub(a.sh);const dist=Math.max(.2,d.length()),f=Math.max(1,dist/(UP+LO)*1.01),A=UP*f,Bb=LO*f;d.divideScalar(dist);const ca=clamp((A*A+dist*dist-Bb*Bb)/(2*A*dist),-1,1),sa=Math.sqrt(1-ca*ca);pole.set(a.s*.9,-.35,-.35).addScaledVector(d,-pole.dot(d)).normalize();dir.copy(d).multiplyScalar(ca).addScaledVector(pole,sa);
    a.up.quaternion.setFromUnitVectors(DOWN,dir);a.up.scale.set(1,f,1);el.copy(a.sh).addScaledVector(dir,A);a.lo.position.copy(el);dir.copy(to).sub(el).normalize();a.lo.quaternion.setFromUnitVectors(DOWN,dir);a.lo.scale.set(1,f,1);a.paw.position.copy(to)};
   root.userData.act=()=>act;root.userData.ask=(a)=>{asked=a;askT=0};
-  root.userData.anim=(t,o={})=>{const dt=last==null?.016:clamp(t-last,0,.1);last=t;
+  root.userData.anim=(t,o={})=>{const dt=last==null?.016:clamp(t-last,0,.1);last=t;stand(!!o.walk);if(up)o={...o,act:'look'};
    // what is she doing?
    if(o.act)act=o.act;else if(asked){askT+=dt;act=asked;if(askT>2.8)asked=null}else{let u=(t+(o.ph||0))%DAYLEN,i=0;while(u>DAY[i][1]){u-=DAY[i][1];i++}act=DAY[i][0]}
    if(o.hop)act='hop';actT+=dt;for(const n in W)W[n]=clamp(W[n]+(n===act?1:-1)*dt*(n==='hop'||act==='hop'?9:3.2),0,1);
@@ -126,7 +138,11 @@ const joy=piv([0,.045,.085],e);mesh(new T.TorusGeometry(.17,.017,8,28,Math.PI*.8
    const out=w.lick*clamp(.55+lap*.75,0,1);tongue.visible=out>.05;tongue.scale.set(1,1,.35+out*1.05);tongue.rotation.x=.35-lap*.5;
    // ears flick, tail sways and curls
    ears.forEach((e,i)=>{const f=Math.max(Math.pow(Math.max(0,sn(t*1.25+i*2.3)),26),Math.pow(Math.max(0,sn(t*.71+i*4.1+1)),34)),tw=f*sn(t*36);e.rotation.set(hop*-.55-w.lick*.06+f*.1,(i?-1:1)*f*.3,(i?-1:1)*(.22+tw*.36+f*.12+(i?w.rub*(.25+.2*Math.cos(cir)):0)))});
-   tail.forEach((g,i)=>{const s2=t*(2.1+w.purr*.9)-i*.5;g.rotation.set(i===0?-1.25+hop*.5:.16+sn(s2*.7)*.05+hop*-.1,0,(i===0?-.5:i>4?-.28:-.06)+sn(s2)*(.115+.035*w.purr))});bell.rotation.z=sn(t*6)*(.06+.2*Math.max(w.purr,hop));};
+   tail.forEach((g,i)=>{const s2=t*(2.1+w.purr*.9)-i*.5;g.rotation.set(i===0?-1.25+hop*.5:.16+sn(s2*.7)*.05+hop*-.1,0,(i===0?-.5:i>4?-.28:-.06)+sn(s2)*(.115+.035*w.purr))});bell.rotation.z=sn(t*6)*(.06+.2*Math.max(w.purr,hop));
+   // walking: o.step is the distance walked, in turns of her stride; each leg swings forward lifted and pushes back straight
+   if(up){const s=(o.step||0)*Math.PI*2;for(const g of legs){const p=s+g.ph,c=sn(p),lift=Math.max(0,Math.cos(p));g.a.rotation.x=-c*.52;g.b.rotation.x=(g.back?1:.9)*(.12+lift*.95)}
+    wk.position.y=Math.abs(sn(s))*.045;wk.rotation.z=sn(s)*.03;head.position.set(0,.84+sn(s*2)*.02,.56);head.rotation.set(.04+sn(s*2)*.035,(o.look||0)*.85+sn(t*.9)*.1,sn(s)*-.03);
+    tail.forEach((g,i)=>g.rotation.set(i===0?-.35:.1+(i>4?.16:0),0,sn(s*.5-i*.45)*.13))}};
   root.userData.anim(0);return root}};
 window.THEME_CAT=THEME_CAT;
 })();
