@@ -255,7 +255,7 @@ function goldFrame(k){if(ROYAL)return ROYAL;const T=k.THREE;
   const lap=new T.MeshStandardMaterial({color:0x12349a,metalness:.5,roughness:.18,envMapIntensity:1.4}),slab=(w,h,d,y,m)=>{const g=k.block?k.block(w,h,d,.02):new T.BoxGeometry(w,h,d);return add(g,m,[0,y,.02])};
   slab(.86,.1,.56,-.8,rim2);slab(.8,.09,.5,-.89,lap);slab(.94,.1,.62,-.98,rim2);
   // they stand up out of the corner, as the pyramids do: the plinth rests on the frame and the crown rises towards the player
-  const G=new T.Group(),stand=new T.Group();head.scale.setScalar(.84);head.position.set(0,.86,0);stand.add(head);stand.position.set(0,-.3,.04);stand.rotation.x=.5;G.add(stand);G.userData.turn=.26;head=G;return G};
+  const G=new T.Group(),stand=new T.Group();head.scale.setScalar(.84);head.position.set(0,.86,0);stand.add(head);stand.scale.setScalar(.5);stand.position.set(0,-.13,.03);stand.rotation.x=.5;G.add(stand);G.userData.turn=.26;head=G;return G};
  return ROYAL={rim,rimGeo,corner,stud:new T.MeshStandardMaterial({color:0xf2b432,metalness:1,roughness:.3,envMapIntensity:1.1})}}
 window.THEME3D=THEME3D;
 })();
