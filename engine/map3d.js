@@ -416,7 +416,7 @@ M3.buildYard=function(plots){const md=M3.models;if(yard.length||!VC||!md.boatDoc
 // where they are and what they need, so that the page can put a little sign over each
 M3.yard=()=>yard.filter(b=>!b.gone).map(b=>({pos:[b.spot[0],b.spot[1]+4.6,b.spot[2]],mend:b.hits}));
 function knock(b){b.hits--;b.shake=1;water(b.x,b.y+1,b.z,9,0,0xc99a5c);if(b.hits<=0){b.worn.visible=false;b.sound.visible=true;b.mesh=b.sound;water(b.x,b.y+1.4,b.z,26,0,0xffe08a);opts.onBoat&&opts.onBoat('mended')}else opts.onBoat&&opts.onBoat('knock');kick()}
-function boatUnder(x,y){const r=opts.view.getBoundingClientRect();let best=null,bd=1;const all=yard.filter(b=>!b.gone).concat(boats.slice(0,40));for(const b of all){if(b.x==null||b.st==='fall'||b.st==='back')continue;_pv.set(b.x,b.y+3,b.z);const far=_pv.distanceTo(cam.position);if(far>330)continue;_pv.project(cam);if(_pv.z>1)continue;
+function boatUnder(x,y){const r=opts.view.getBoundingClientRect();let best=null,bd=1;const all=yard.filter(b=>!b.gone).concat(boats.slice(0,40));for(const b of all){if(b.x==null||b.st==='fall'||b.st==='back'||b.st==='sunk')continue;_pv.set(b.x,b.y+3,b.z);const far=_pv.distanceTo(cam.position);if(far>330)continue;_pv.project(cam);if(_pv.z>1)continue;
   const size=Math.max(24,r.height*5.2/(far*2*Math.tan(cam.fov*Math.PI/360))),d=Math.hypot(r.left+(_pv.x+1)/2*r.width-x,(r.top+(1-_pv.y)/2*r.height-y)*0.85)/size;if(d<bd){bd=d;best=b}}return best}
 // take hold of the boat at a point of the screen, if there is one; from then on it follows that finger or the mouse
 M3.grab=function(x,y,id){if(held||!boats.m||hopping)return false;const b=boatUnder(x,y);if(!b)return false;if(b.yard&&b.hits>0){knock(b);return true}held={b,id,px:x,py:y};b.st='held';b.vx=b.vz=0;if(!b.yard)water(b.x,riverY(-b.z),b.z,12,0.6);opts.onBoat&&opts.onBoat('lift');M3.nudge();kick();return true};
@@ -431,13 +431,16 @@ function boatMove(b,i,dt,t){
   if(!b.yard&&Math.random()<dt*9)water(b.x+(Math.random()-0.5)*3,b.y,b.z+(Math.random()-0.5)*5,1,0);
   if(!ghost){ghost=new T.Mesh(new T.RingGeometry(0.72,1,40).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xbfefff,transparent:true,opacity:0.6,depthWrite:false,toneMapped:false}));ghost.renderOrder=5;scene.add(ghost)}
   ghost.visible=!dry;ghost.position.set(b.x,riverY(-b.z)+0.3,b.z);ghost.scale.setScalar(3.6+Math.sin(t*5)*0.25);boatPut(i,b);M3.nudge();return}
- if(b.st==='fall'){const y0=riverY(-b.z)+0.1;b.vy-=42*dt;b.y+=b.vy*dt;b.rz*=1-Math.min(1,dt*5);b.rx*=1-Math.min(1,dt*5);M3.nudge();if(b.y<=y0){land(b,y0);if(b.gone)return}boatPut(i,b);return}
+ if(b.st==='fall'){const y0=riverY(-b.z)+0.1;b.vy-=42*dt;b.y+=b.vy*dt;b.rz*=1-Math.min(1,dt*5);b.rx*=1-Math.min(1,dt*5);M3.nudge();if(b.y<=y0){land(b,y0);if(b.gone)return}if(b.st==='sunk')return;boatPut(i,b);return}
  if(b.st==='back'){b.k=Math.min(1,b.k+dt/0.8);const k=b.k,e=k*k*(3-2*k),q=b.spot[3]-b.from[3];b.x=lerp(b.from[0],b.spot[0],e);b.z=lerp(b.from[2],b.spot[2],e);b.y=lerp(b.from[1],b.spot[1],k*k)+Math.sin(Math.PI*k)*3;b.rx*=0.9;b.rz*=0.9;if(k>=1){b.st='';b.rx=b.rz=0;b.shake=0.6;b.x=b.spot[0];b.y=b.spot[1];b.z=b.spot[2];opts.onBoat&&opts.onBoat('knock')}boatPut(i,b);M3.nudge()}}
 function yardMove(dt,t){for(const b of yard){if(b.gone)continue;if(b.st){boatMove(b,0,dt,t);continue}if(b.shake>0){b.shake=Math.max(0,b.shake-dt*2.2);b.rz=Math.sin(t*38)*b.shake*0.09;b.y=b.spot[1]+Math.abs(Math.sin(t*19))*b.shake*0.12;boatPut(0,b);M3.nudge()}}}
 function land(b,y0){const u=-b.z;
  if(b.yard){// launched: from now on it is a boat like the others, sail up and a man at the oar
-  b.gone=true;b.sound.visible=b.worn.visible=false;const n={u,ph:Math.random()*6,sp:(Math.random()<0.5?-1:1)*2.2,ry:b.ry,home:u};if(boats.length<40)boats.push(n);else boats[39]=n;boats.m.count=Math.min(40,boats.length);n.x=b.x;n.z=b.z;b.y=y0;water(b.x,y0+2,b.z,20,0,0xffe08a);land(n,y0);opts.onBoat&&opts.onBoat('launched');return}
- b.y=y0;b.st='';b.u=u;if(b.home!=null)b.home=u;b.off=clamp(b.x-riverX(u),-riverW(u)/2+2,riverW(u)/2-2);b.dunk=1;water(b.x,y0,b.z,46,1);opts.onBoat&&opts.onBoat('splash')}
+  b.gone=true;b.sound.visible=b.worn.visible=false;const n={u,ph:Math.random()*6,sp:(Math.random()<0.5?-1:1)*2.2,ry:b.ry,home:u,extra:true};if(boats.length<40)boats.push(n);else boats[39]=n;boats.m.count=Math.min(40,boats.length);n.x=b.x;n.z=b.z;b.y=y0;water(b.x,y0+2,b.z,20,0,0xffe08a);land(n,y0);opts.onBoat&&opts.onBoat('launched');return}
+ b.y=y0;b.st='';b.u=u;if(b.home!=null)b.home=u;b.off=clamp(b.x-riverX(u),-riverW(u)/2+2,riverW(u)/2-2);b.dunk=1;
+ // right on top of another boat?
+ const hit=boats.slice(0,40).find(o=>o!==b&&!o.st&&o.x!=null&&Math.hypot(o.x-b.x,(o.z-b.z)*.8)<5.6);if(hit&&!pieces.some(q=>q.l>0)){b.ry=b.ry||0;hit.ry=hit.ry||0;wreck(b,hit);return}
+ water(b.x,y0,b.z,46,1);opts.onBoat&&opts.onBoat('splash')}
 // drops thrown up from a point on the water, and rings that spread from it
 function water(x,y,z,n,ring,col){if(!drops.length){const tx=KIT.canvasTex(32,32,(c,w)=>{const g=c.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);g.addColorStop(0,'#fff');g.addColorStop(.5,'rgba(220,244,255,.9)');g.addColorStop(1,'rgba(190,230,255,0)');c.fillStyle=g;c.fillRect(0,0,w,w)});
    for(let i=0;i<70;i++){const s=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,depthWrite:false,toneMapped:false}));s.visible=false;scene.add(s);drops.push({s,l:0})}
@@ -447,6 +450,52 @@ function water(x,y,z,n,ring,col){if(!drops.length){const tx=KIT.canvasTex(32,32,
  if(ring)for(let i=0;i<(ring>0.9?3:1);i++){const q=rings.find(q=>q.l<=0);if(!q)break;q.l=q.max=1.5+i*0.3;q.w=i*0.16;q.k=(5+i*2.5)*ring;q.m.position.set(x,y+0.14+i*0.02,z);q.m.visible=false}}
 function waterMove(dt){for(const d of drops){if(d.l<=0)continue;d.l-=dt;d.vy-=26*dt;const p=d.s.position;p.x+=d.vx*dt;p.y+=d.vy*dt;p.z+=d.vz*dt;if(d.l<=0||(d.vy<0&&p.y<d.f&&d.max>1)){d.l=0;d.s.visible=false;continue}d.s.scale.setScalar(d.k);d.s.material.opacity=Math.min(1,d.l*3)}
  for(const q of rings){if(q.l<=0)continue;if(q.w>0){q.w-=dt;continue}q.l-=dt;const k=1-q.l/q.max;q.m.visible=q.l>0;q.m.scale.setScalar(1.5+q.k*(1-(1-k)*(1-k)));q.m.material.opacity=Math.max(0,(1-k)*0.8)}}
+
+/* ---------- shipwreck: a boat dropped onto another breaks them both in two. The halves tip up and go down in a ring of
+   bubbles, planks and jars are left floating, and the sailors swim ashore. After a while each boat is back: one that came
+   from the yard stands there again, broken, waiting to be mended; the others sail in from up or down the river ---------- */
+let halves=null;const pieces=[],flotsam=[],crew=[];
+function halfBoats(){if(halves)return halves;const g=boats.m.geometry,P=g.attributes.position.array,N=g.attributes.normal.array,U=g.attributes.uv.array;
+ halves=[1,-1].map(side=>{const p=[],n=[],u=[],G=new T.BufferGeometry();for(const gr of g.groups){const start=p.length/3;
+   for(let i=gr.start;i<gr.start+gr.count;i+=3){const cx=(P[i*3]+P[i*3+3]+P[i*3+6])/3,cy=(P[i*3+1]+P[i*3+4]+P[i*3+7])/3,cz=(P[i*3+2]+P[i*3+5]+P[i*3+8])/3;
+    // the wake stays behind, and the sailor has already jumped
+    if(cz<-5.2||gr.materialIndex===2||(cz<-2.4&&cz>-3.5&&cy>1&&cy<2.8&&Math.abs(cx-.1)<.55&&[4,5,8].includes(gr.materialIndex)))continue;
+    // a ragged break, not a clean cut
+    if((cz+Math.sin(cx*9+cy*7)*.45>0?1:-1)!==side)continue;for(let k=i*3;k<i*3+9;k++){p.push(P[k]-(k%3===2?side*2:0));n.push(N[k])}for(let k=i*2;k<i*2+6;k++)u.push(U[k])}
+   const c=p.length/3-start;if(c)G.addGroup(start,c,gr.materialIndex)}
+  G.setAttribute('position',new T.Float32BufferAttribute(p,3));G.setAttribute('normal',new T.Float32BufferAttribute(n,3));G.setAttribute('uv',new T.Float32BufferAttribute(u,2));return G});
+ const M=boats.m.material,mk=(geo,mat)=>{const o=new T.Mesh(geo,mat);o.visible=false;o.userData.cs=true;o.castShadow=tier>0;scene.add(o);return o};
+ for(let i=0;i<4;i++)pieces.push({o:mk(halves[i%2],M),side:i%2?-1:1,l:0});
+ const plank=new T.BoxGeometry(.34,.12,2.3),jar=new T.SphereGeometry(.34,10,8),cask=new T.CylinderGeometry(.34,.34,.8,10),rope=new T.TorusGeometry(.42,.09,6,14);
+ for(const geo of[plank,plank,plank,plank,plank,jar,jar,cask,rope,plank])flotsam.push({o:mk(geo,geo===plank?M[0]:geo===rope?M[3]:M[7]),l:0,flat:geo===cask||geo===rope});
+ for(let i=0;i<2;i++){const c=new T.Group(),add=(geo,m,x,y,z,s)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(...s);c.add(o);return o};const b=new T.SphereGeometry(1,12,9);add(b,M[8],0,.42,.05,[.27,.29,.27]);add(b,M[4],0,.62,0,[.3,.18,.3]);add(b,M[4],0,.02,-.1,[.4,.26,.5]);
+  crew.push({o:c,arm:[-1,1].map(s=>add(b,M[8],s*.45,.2,.3,[.1,.1,.34])),l:0});c.visible=false;c.scale.setScalar(1.5);scene.add(c)}
+ return halves}
+function wreck(a,b){halfBoats();const two=[a,b];let i=0;
+ two.forEach((v,k)=>{for(const side of[1,-1]){const q=pieces[i++];q.l=q.max=5.2;q.push=k?-3.1:3.1;q.x=v.x;q.z=v.z;q.y=riverY(-v.z)+0.1;q.ry=v.ry+(k?.25:-.2);q.roll=(Math.random()-.5)*1.1;q.late=k*.12;q.o.visible=true}
+  const c=crew[k],u=-v.z,s=Math.sign(v.x-riverX(u))||(k?1:-1);c.l=14;c.x=v.x+(k?1.6:-1.6);c.z=v.z+(k?2:-2);c.s=s;c.wait=.9+k*.35;c.o.visible=false;
+  v.st='sunk';v.gone4=10+k*3.5;v.dunk=0;boatHide(v);water(v.x,q0(v),v.z,k?22:40,1);water(v.x,q0(v)+1,v.z,9,0,0xa86a34)});
+ for(const f of flotsam){const an=Math.random()*6.283;f.l=9+Math.random()*4;f.x=(a.x+b.x)/2+Math.cos(an)*1.4;f.z=(a.z+b.z)/2+Math.sin(an)*2;f.vx=Math.cos(an)*(2.5+Math.random()*3.5);f.vz=Math.sin(an)*(2.5+Math.random()*3.5);f.y=q0(a)+1;f.vy=9+Math.random()*7;f.o.scale.setScalar(1.35);f.a=an;f.sp=(Math.random()-.5)*5;f.o.visible=true}
+ opts.onBoat&&opts.onBoat('crash');M3.nudge()}
+const q0=v=>riverY(-v.z)+0.1,boatHide=v=>{const i=boats.indexOf(v);if(i>=0&&i<40){boats.m.setMatrixAt(i,_m.compose(_v.set(v.x,-400,v.z),_q.identity(),_s.set(.001,.001,.001)));boats.m.instanceMatrix.needsUpdate=true}};
+function wreckMove(dt,t){let live=false;
+ for(const q of pieces){if(q.l<=0)continue;live=true;q.l-=dt;const e=Math.max(0,q.max-q.l-q.late),k=clamp(e/q.max,0,1),open=1-Math.exp(-e*2.1),c=Math.cos(q.ry),s=Math.sin(q.ry),d=q.side*(2+open*2.5),w=q.push*open;
+  // it lurches up, hangs a moment, then goes down with the broken end first
+  q.o.position.set(q.x+s*d+c*w,q.y+Math.sin(Math.min(1,e*1.6)*Math.PI)*1.9-Math.pow(Math.max(0,e-1.2),2)*.9,q.z+c*d-s*w);q.o.rotation.set(-q.side*open*(.42+k*1.1),q.ry+q.roll*open*.5,q.roll*open,'YXZ');
+  if(e>.6&&e<4.6&&Math.random()<dt*9)water(q.x+s*d+c*w+(Math.random()-.5)*2,q.y,q.z+c*d-s*w+(Math.random()-.5)*2,2,Math.random()<.16?.5:0);if(q.l<=0||q.o.position.y<q.y-13){q.l=0;q.o.visible=false}}
+ for(const f of flotsam){if(f.l<=0)continue;f.l-=dt;const top=riverY(-f.z)+0.12;f.x+=f.vx*dt;f.z+=f.vz*dt;const r=inRiver(f.x,f.z);f.x=r[0];f.z=r[1];f.vx*=1-dt*.9;f.vz*=1-dt*.9;f.z-=dt*.35;if(f.y>top||f.vy>0){f.vy-=22*dt;f.y+=f.vy*dt;f.a+=f.sp*dt;if(f.y<top){f.y=top;f.vy=0;f.vx*=.5;f.vz*=.5;water(f.x,top,f.z,3,.35)}}else f.y=top+Math.sin(t*2.2+f.a)*.07-(f.l<1.2?(1.2-f.l)*1.1:0);
+  const air=f.y>top+.3;f.o.position.set(f.x,f.y,f.z);f.o.rotation.set(air?f.a*2:(f.flat?1.57:0)+Math.sin(t*1.9+f.a)*.12,f.a,air?f.a*1.5:Math.sin(t*1.6+f.a)*.12);if(f.l<=0)f.o.visible=false}
+ for(const c of crew){if(c.l<=0)continue;if(c.wait>0){c.wait-=dt;if(c.wait<=0){c.o.visible=true;water(c.x,riverY(-c.z)+.1,c.z,8,.4)}continue}
+  c.l-=dt;live=true;const u=-c.z,bank=riverX(u)+c.s*(riverW(u)/2-.6);c.x+=Math.sign(bank-c.x)*dt*2.6;c.z-=dt*.5;c.o.position.set(c.x,riverY(u)-.05+Math.sin(t*5)*.09,c.z);c.o.rotation.set(0,c.s>0?Math.PI/2:-Math.PI/2,Math.sin(t*5)*.12);
+  c.arm.forEach((a,i)=>{const w=t*7+i*Math.PI;a.position.set((i?1:-1)*.42,.16+Math.max(0,Math.sin(w))*.5,.3+Math.cos(w)*.35)});if(Math.random()<dt*5)water(c.x,riverY(u)+.1,c.z,1,Math.random()<.3?.3:0);
+  if(Math.abs(bank-c.x)<.5||c.l<=0){c.l=0;c.o.visible=false;water(c.x,riverY(u)+.1,c.z,5,.3)}}
+ if(live)M3.nudge();
+ // and back again
+ for(const v of boats.filter(v=>v.st==='sunk')){v.gone4-=dt;if(v.gone4>0)continue;const y=v.extra&&yard.find(b=>b.gone);
+  if(y){boats.splice(boats.indexOf(v),1);boats.m.count=Math.min(40,boats.length);stand(y)}else sailIn(v)}}
+// a stand in the yard gets a wreck to mend
+function stand(b){b.gone=false;b.st='';b.hits=3;b.x=b.spot[0];b.y=b.spot[1];b.z=b.spot[2];b.ry=b.spot[3];b.rx=b.rz=0;b.worn.visible=true;b.sound.visible=false;b.mesh=b.worn;boatPut(0,b);water(b.x,b.y+1,b.z,16,0,0xffe08a);opts.onBoat&&opts.onBoat('salvaged')}
+function sailIn(v){const h=v.home!=null?v.home:-v.z;v.u=clamp(h+(Math.random()<.5?-1:1)*95,UB[0]+6,UB[built+1]-6);v.sp=Math.abs(v.sp)*(h>v.u?1:-1);v.off=0;v.ry=null;v.st=''}
 
 /* ---------- touch, mouse and keys ---------- */
 let dragged=false;M3.dragged=()=>dragged;
@@ -487,8 +536,8 @@ function frame(now){raf=0;if(document.hidden||!opts.active()){lastT=0;if(!docume
  const tp=_t;
  for(const c of clouds){const d=c.userData;d.x+=d.sp*dt;if(d.x>260)d.x=-260;let u=-tp.z+d.du;c.position.set(tp.x+d.x,pathY(-tp.z)+d.h,-u);}
  birds.forEach((b,i)=>{const a=t*b.sp+b.ph;put(birds.m,i,tp.x+b.o+Math.cos(a)*b.r,tp.y+b.h,tp.z-30+Math.sin(a)*b.r,-a,1,[0.6+0.4*Math.abs(Math.sin(t*9+i)),1,1])});
- waterMove(dt);yardMove(dt,t);
- boats.forEach((b,i)=>{if(i>=40)return;if(b.st){boatMove(b,i,dt,t);return}
+ waterMove(dt);yardMove(dt,t);wreckMove(dt,t);
+ boats.forEach((b,i)=>{if(i>=40)return;if(b.st){if(b.st!=='sunk')boatMove(b,i,dt,t);return}
   // three of them belong to the village: they sail up and down past it, so there is always one to pick up
   if(VC&&i<3&&b.home==null){b.home=VC.u+[-30,8,42][i];b.u=b.home;b.off=[-0.22,0.2,0][i]*riverW(b.u)}if(b.home!=null&&Math.abs(b.u-b.home)>38)b.sp=Math.abs(b.sp)*(b.u>b.home?-1:1);
   b.u+=b.sp*dt;if(b.u>UB[built+1])b.u=UB[0];if(b.u<UB[0])b.u=UB[built+1];const x=riverX(b.u)+b.off,dx=riverX(b.u+1)-riverX(b.u);
