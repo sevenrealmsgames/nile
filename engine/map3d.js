@@ -278,15 +278,16 @@ M3.setFoes=function(list){const TF=window.THEME_FOES;if(!TF||!scene)return false
    F=foeObjs[f.id]={o,ring,glow,ph:Math.random()*6.28,tag:new T.Vector3(),pace:(TF.pace||{})[f.id]??1,last:0};overlayItems.forEach(q=>{if(q.foe===f.id)q.p=F.tag})}
   F.level=f.level;F.side=sideFor(f.level,f.side||7)}
  placeFoes(0,performance.now()/1000);kick();return true};
-function placeFoes(dt,t){for(const id in foeObjs){const F=foeObjs[id],o=F.o,cyc=(t+F.ph)%11,taunt=cyc<1.6,
-  sv=F.pace?Math.sin((t+F.ph)*0.22*F.pace):0;
-  if(!taunt)F.sv=sv;const L=levelL(F.level)+(F.sv||0)*6,p=atL(L),q=atL(L+0.5),dx=q.x-p.x,du=q.u-p.u,len=Math.hypot(dx,du)||1,nx=-du/len,nu=dx/len;
-  const x=p.x+nx*F.side,u=p.u+nu*F.side;o.position.set(x,groundH(x,u),-u);
-  const vel=F.pace&&!taunt?Math.cos((t+F.ph)*0.22*F.pace):0,dir=vel>=0?1:-1;
-  // walking: face along the path; standing: face the camera's side of the path
+function placeFoes(dt,t){for(const id in foeObjs){const F=foeObjs[id],o=F.o,taunt=(t+F.ph)%11<1.6;
+  // its own walking clock stands still while it roars, so it carries on from where it stopped (no jump)
+  if(F.wp==null)F.wp=F.ph*5;F.go=(F.go??1)+((taunt?0:1)-(F.go??1))*Math.min(1,dt*3);if(F.pace)F.wp+=dt*0.22*F.pace*F.go;
+  const sv=F.pace?Math.sin(F.wp):0,L=levelL(F.level)+sv*6,p=atL(L),q=atL(L+0.5),dx=q.x-p.x,du=q.u-p.u,len=Math.hypot(dx,du)||1,nx=-du/len,nu=dx/len;
+  const x=p.x+nx*F.side,u=p.u+nu*F.side,y=groundH(x,u);F.y=F.y==null||Math.abs(y-F.y)>4?y:F.y+(y-F.y)*Math.min(1,dt*6);o.position.set(x,F.y,-u);
+  const vel=F.pace?Math.cos(F.wp)*F.go:0,dir=Math.cos(F.wp)>=0?1:-1;
+  // walking: face along the path; standing: face the camera's side of the path. It turns at an unhurried, even speed
   const ry=F.pace&&!taunt?Math.atan2(dx*dir,-du*dir):Math.atan2(cam.position.x-x,cam.position.z+u);
-  let d=ry-o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));o.rotation.y+=d*Math.min(1,dt*4);
-  if(o.userData.anim)o.userData.anim(t,taunt?'taunt':'walk',F.pace&&!taunt?Math.min(1,Math.abs(vel)*1.6):0);
+  let d=ry-o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));const turn=clamp(d*3,-1.7,1.7);o.rotation.y+=turn*dt;
+  if(o.userData.anim)o.userData.anim(t,taunt?'taunt':'walk',F.pace?Math.min(1,Math.max(Math.abs(vel)*1.6,Math.abs(turn)*0.45)):0);
   const gy=o.position.y+0.12,rs=(o.userData.foot||1.6)*o.scale.x,pl=1+Math.sin(t*3+F.ph)*0.08+(taunt?0.25:0);
   F.ring.position.set(x,gy,-u);F.ring.scale.setScalar(rs*pl);F.ring.material.opacity=taunt?0.85:0.5;F.glow.position.set(x,gy-0.02,-u);F.glow.scale.setScalar(rs*1.25*pl);
   F.tag.set(x,o.position.y+(o.userData.top||2.5)*o.scale.y+0.8,-u)}}

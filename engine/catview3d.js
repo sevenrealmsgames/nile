@@ -1,6 +1,6 @@
 /* Match-three engine: the player's companion (window.THEME_CAT) alive on the title screen, in the cards and beside the
    board. One small renderer draws her once for each place on screen and copies the picture there. Tap her and she
-   smiles. Without WebGL the flat drawing stays. */
+   purrs. Without WebGL the flat drawing stays. */
 (function(){
 'use strict';
 const T=window.THREE,TC=window.THEME_CAT;if(!T||!TC)return;
@@ -18,10 +18,10 @@ function setup(){if(R)return true;
  const rim2=new T.DirectionalLight(0xffc27a,2.4);rim2.position.set(3.5,2.5,-3.5);scene.add(rim2);
  cat=TC.build(window.Board3D.kit);scene.add(cat);return true}
 
-// el is a .cat element; act (optional) asks for something at once, such as 'wave' or 'smile'
+// el is a .cat element; act (optional) asks for something at once, such as 'wave' or 'purr'
 C.mount=function(el,act){if(!el||!window.Board3D||!Board3D.kit||!setup())return false;
  let it=items.find(i=>i.el===el);
- if(!it){const c=document.createElement('canvas');c.className='cat3d';c.setAttribute('aria-hidden','true');it={el,c};items.push(it);el.classList.add('cat3');el.appendChild(c);el.addEventListener('click',()=>C.ask('smile'))}
+ if(!it){const c=document.createElement('canvas');c.className='cat3d';c.setAttribute('aria-hidden','true');it={el,c};items.push(it);el.classList.add('cat3');el.appendChild(c);el.addEventListener('click',()=>C.ask('purr'))}
  if(act)C.ask(act);if(!raf){lastT=0;raf=requestAnimationFrame(frame)}return true};
 C.scan=function(root,act){if(root)root.querySelectorAll('.cat').forEach(e=>C.mount(e,act))};
 C.ask=function(a){if(cat)cat.userData.ask(a)};

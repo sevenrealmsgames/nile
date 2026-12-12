@@ -19,6 +19,9 @@ const THEME_FOES={
   const halo=k.foeHalo||(k.foeHalo=k.canvasTex(64,64,(x,w)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.18,'rgba(255,255,255,.55)');g.addColorStop(.45,'rgba(255,255,255,.14)');g.addColorStop(1,'rgba(255,255,255,0)');x.clearRect(0,0,w,w);x.fillStyle=g;x.fillRect(0,0,w,w)}));
   const flare=(par,p,size,col,op=.8)=>{const s=new T.Sprite(new T.SpriteMaterial({map:halo,color:col,transparent:true,opacity:op,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));s.position.set(...p);s.scale.setScalar(size);par.add(s);return s};
   P.eyes=[];
+  // steady movement: steps add up as it walks, so the legs slow down and stop with the body instead of racing when the
+  // speed changes; a roar swells and fades instead of switching on and off
+  const mv={last:null,w:0,step:0,roar:0,wag:0},move=(t,m,w,rate)=>{const dt=mv.last==null?0:Math.max(0,Math.min(.1,t-mv.last));mv.last=t;mv.w+=(w-mv.w)*Math.min(1,dt*3.5);mv.step+=dt*rate*mv.w;mv.roar+=((m==='taunt'?1:0)-mv.roar)*Math.min(1,dt*6);mv.wag+=dt*(1+mv.roar*1.6);return mv};
   // a burning eye sunk in its socket: a slit of darkness, and light that spills out
   const eye=(par,x,y,z,r,col,hot,slit=true)=>{for(const s of[-1,1]){const e=piv([s*x,y,z],par);e.rotation.set(0,s*.25,s*.5);e.scale.set(1.35,.72,1);e.add(mesh(new T.SphereGeometry(r,16,12),light(col)),mesh(new T.SphereGeometry(r*.66,14,10),light(hot),[0,0,r*.42]));if(slit)e.add(mesh(new T.SphereGeometry(r*.5,10,8),light(0x080000),[0,0,r*.9],[0,0,s*-.5],[.3,1.5,.6]));P.eyes.push(flare(par,[s*x*1.02,y,z+r*1.5],r*9,col))}};
   // motes that rise off a monster: embers, flies, ghost-light
@@ -66,9 +69,9 @@ const THEME_FOES={
    n.add(mesh(S.clay('jk-collar',{cell:.026,ops:[L([0,-.01,-.1],[0,.03,.04],.33,.31,.02),L([0,-.06,-.3],[0,.1,.2],.275,.255,.02).dig(),B([.27,.2,-.02],[.1,.12,.2],.02).dig()],disp:(x,y,z)=>(nz(x*12,y*12,z*12)-.5)*.03,col:goldCol}),gold),mesh(S.spikes('jk-cs',[...Array(9)].map((_,i)=>{const a=-2.2+i*.55;return{p:[Math.sin(a)*.3,-Math.cos(a)*.3+.01,-.02],d:[Math.sin(a),-Math.cos(a),.1],l:.17,r:.035,c0:0x6a4616,c1:0xf0c060}})),gold));
    flare(n,[0,-.3,.06],.34,0xff2a10,.6);n.add(mesh(new T.OctahedronGeometry(.06,0),light(0xff3a18),[0,-.3,.04]));
    P.core=flare(b,[0,.0,.45],1.5,0xff4a10,.3);P.core.material.depthTest=true;const em=motes(26,0xff7a28,.075,[.5,.9,1,2.1],1);
-   root.userData.top=3.3;root.userData.anim=(t,m,w)=>{S.tick(t);em(t);const s=Math.sin(t*8*w),roar=m==='taunt'?1:0;P.legs.forEach((l,i)=>l.rotation.x=(i==0||i==3?s:-s)*.5*w+(i<2?.06:-.04));
-    b.position.y=1.4+Math.abs(s)*.07*w+Math.sin(t*1.9)*.018-roar*.06;b.rotation.x=.05-roar*.12;P.tail.forEach((q,i)=>{q.rotation.x=.34-i*.1+Math.sin(t*2.2-i*.6)*.1;q.rotation.y=Math.sin(t*(roar?9:2.6)-i*.7)*.2});
-    P.neck.rotation.x=.3+Math.sin(t*1.3)*.05-roar*.36;P.head.rotation.x=.02-roar*.02+Math.sin(t*1.9)*.03;P.head.rotation.y=Math.sin(t*.7)*.28*(1-roar);P.head.rotation.z=Math.sin(t*.9)*.07+(roar?Math.sin(t*31)*.03:0);
+   root.userData.top=3.3;root.userData.anim=(t,m,w0)=>{S.tick(t);em(t);move(t,m,w0,8);const w=mv.w,roar=mv.roar,s=Math.sin(mv.step);P.legs.forEach((l,i)=>l.rotation.x=(i==0||i==3?s:-s)*.5*w+(i<2?.06:-.04));
+    b.position.y=1.4+Math.abs(s)*.07*w+Math.sin(t*1.9)*.018-roar*.06;b.rotation.x=.05-roar*.12;P.tail.forEach((q,i)=>{q.rotation.x=.34-i*.1+Math.sin(t*2.2-i*.6)*.1;q.rotation.y=Math.sin(mv.wag*2.6-i*.7)*.2});
+    P.neck.rotation.x=.3+Math.sin(t*1.3)*.05-roar*.36;P.head.rotation.x=.02-roar*.02+Math.sin(t*1.9)*.03;P.head.rotation.y=Math.sin(t*.7)*.28*(1-roar);P.head.rotation.z=Math.sin(t*.9)*.07+roar*Math.sin(t*9)*.025;
     P.jaw.rotation.x=.42+Math.sin(t*1.9)*.05+roar*(.42+.07*Math.sin(t*27));P.drool.forEach((d,i)=>{d.scale.y=.6+.5*Math.abs(Math.sin(t*.8+i*2))});const fl=.75+.25*Math.sin(t*7)*Math.sin(t*3.1);P.eyes.forEach(e=>e.material.opacity=fl);P.core.material.opacity=.2+.12*Math.sin(t*2.1)+roar*.2}}
 
   /* ================= the Mummy: a corpse that was never at rest, screaming through its rotten bandages ================= */
@@ -107,9 +110,9 @@ const THEME_FOES={
    b.add(mesh(S.sheet('mm-cloth',8,40,(u,v)=>{const a=v*3.15,R=.27+u*.07+.018*Math.sin(v*38)*u,h2=.34+.3*rnd(Math.floor(v*11+20),3);return{p:[Math.sin(a)*R,.09-u*h2,Math.cos(a)*R*.82],c:mix(mix(C(0x4a3a22),C(0x2a1c10),nz(v*9,u*3,2)),C(0x0e0a06),u*.7)}}),rag));
    P.rags=[];const hang=(par2,p,i,s=1)=>{const o=mesh(strip(i%6),rag,p);o.scale.setScalar(s);o.userData.ph=i*1.7;par2.add(o);P.rags.push(o)};for(let i=0;i<7;i++){const a=i*.9;hang(b,[Math.sin(a)*.27,.08,Math.cos(a)*.18],i,.85)}for(let i=0;i<3;i++)hang(b,[-.35+i*.35,1.25,-.36],i+2,1.15);P.arms.forEach((a,j)=>{for(let i=0;i<3;i++)hang(a,[(j?1:-1)*.04,-.28,.3+i*.26],i+j*3,.62)});hang(h,[-.2,.1,-.12],4,.5);
    const em=motes(22,0x7dff4a,.06,[.75,.2,.65,3.1],.55);root.userData.top=3.7;
-   root.userData.anim=(t,m,w)=>{S.tick(t);em(t);const s=Math.sin(t*3.6*w),roar=m==='taunt'?1:0;P.legs[0].rotation.x=s*.4*w+.05;P.legs[1].rotation.x=-s*.4*w-.1;
-    b.rotation.x=.16-roar*.2+Math.sin(t*1.1)*.02;b.rotation.z=s*.1*w+Math.sin(t*.8)*.03;b.position.y=1.2+Math.abs(Math.cos(t*3.6*w))*.05*w;
-    const tic=Math.pow(Math.max(0,Math.sin(t*.9)),30);P.head.rotation.z=Math.sin(t*.7)*.2+tic*.5*Math.sin(t*40);P.head.rotation.x=-.12+Math.sin(t*1.3)*.07-roar*.3;P.head.rotation.y=Math.sin(t*.5)*.2;
+   root.userData.anim=(t,m,w0)=>{S.tick(t);em(t);move(t,m,w0,3.6);const w=mv.w,roar=mv.roar,s=Math.sin(mv.step);P.legs[0].rotation.x=s*.4*w+.05;P.legs[1].rotation.x=-s*.4*w-.1;
+    b.rotation.x=.16-roar*.2+Math.sin(t*1.1)*.02;b.rotation.z=s*.1*w+Math.sin(t*.8)*.03;b.position.y=1.2+Math.abs(Math.cos(mv.step))*.05*w;
+    P.head.rotation.z=Math.sin(t*.7)*.2;P.head.rotation.x=-.12+Math.sin(t*1.3)*.07-roar*.3;P.head.rotation.y=Math.sin(t*.5)*.2;
     P.jaw.rotation.x=.32+Math.sin(t*1.3)*.08+roar*(.4+.05*Math.sin(t*30));P.sinew.forEach(q=>q.scale.y=.8+P.jaw.rotation.x*.55);
     P.arms.forEach((a,i)=>{a.rotation.x=-.12+(i?.22:-.12)+Math.sin(t*1.4+i*2)*.1-roar*.35;a.rotation.y=(i?-1:1)*(.12-roar*.3)});P.hands.forEach((q,i)=>{q.rotation.x=.15+Math.sin(t*2.3+i*1.5)*.22-roar*.4});
     P.rags.forEach(r=>{r.rotation.x=.12+Math.sin(t*2.1+r.userData.ph)*.2;r.rotation.z=Math.sin(t*1.6+r.userData.ph*2)*.16});const fl=.8+.2*Math.sin(t*9)*Math.sin(t*2.3);P.eyes.forEach(e=>e.material.opacity=fl);P.core.material.opacity=.42+.2*Math.sin(t*2.1)+roar*.25}}
@@ -144,9 +147,9 @@ const THEME_FOES={
    // a snapped golden shackle from the temple that once held it
    h.add(mesh(S.clay('cr-band',{cell:.026,ops:[L([0,.02,-.3],[0,.02,-.17],.4,.41,.02),L([0,.02,-.45],[0,.02,0],.345,.35,.02).dig(),B([-.3,.25,-.24],[.14,.1,.2],.02).dig()],disp:(x,y,z)=>(nz(x*9,y*9,z*9)-.5)*.04,col:goldCol}),gold));
    const em=motes(30,0x2affc4,.085,[.85,.35,1.7,1.7],.7);root.userData.top=2.5;
-   root.userData.anim=(t,m,w)=>{S.tick(t);em(t);const s=Math.sin(t*4.6*w),roar=m==='taunt'?1:0;P.legs.forEach((l,i)=>{l.rotation.y=(i==0||i==3?s:-s)*.42*w;l.rotation.x=(i==0||i==3?Math.max(0,s):Math.max(0,-s))*-.25*w});
-    b.rotation.y=s*.1*w;b.position.y=.8+Math.sin(t*1.4)*.03;b.rotation.x=-.04-roar*.1;P.tail.forEach((q,i)=>{q.rotation.y=Math.sin(t*(roar?4.5:1.7)-i*.6)*(.17+.02*i);q.rotation.x=i?-.015:.1});
-    const snap=Math.pow(Math.max(0,Math.sin(t*.85)),14);P.head.rotation.x=-.16-snap*.12-roar*.12;P.head.rotation.y=Math.sin(t*.6)*.2;P.head.rotation.z=Math.sin(t*.45)*.06+(roar?Math.sin(t*28)*.025:0);P.jaw.rotation.x=.4+Math.sin(t*1.4)*.05+snap*.25+roar*(.36+.05*Math.sin(t*24));
+   root.userData.anim=(t,m,w0)=>{S.tick(t);em(t);move(t,m,w0,4.6);const w=mv.w,roar=mv.roar,s=Math.sin(mv.step);P.legs.forEach((l,i)=>{l.rotation.y=(i==0||i==3?s:-s)*.42*w;l.rotation.x=(i==0||i==3?Math.max(0,s):Math.max(0,-s))*-.25*w});
+    b.rotation.y=s*.1*w;b.position.y=.8+Math.sin(t*1.4)*.03;b.rotation.x=-.04-roar*.1;P.tail.forEach((q,i)=>{q.rotation.y=Math.sin(mv.wag*1.7-i*.6)*(.17+.02*i);q.rotation.x=i?-.015:.1});
+    const snap=Math.pow(Math.max(0,Math.sin(t*.85)),14);P.head.rotation.x=-.16-snap*.12-roar*.12;P.head.rotation.y=Math.sin(t*.6)*.2;P.head.rotation.z=Math.sin(t*.45)*.06+roar*Math.sin(t*8)*.02;P.jaw.rotation.x=.4+Math.sin(t*1.4)*.05+snap*.25+roar*(.36+.05*Math.sin(t*24));
     const fl=.75+.25*Math.sin(t*5.3)*Math.sin(t*2);P.eyes.forEach(e=>e.material.opacity=fl);P.throat.material.opacity=.32+.15*Math.sin(t*2.1)+roar*.35}}
 
   /* ================= the Cobra Sorceress: a horned serpent that wears the dead and holds black fire in her claws ================= */
@@ -188,9 +191,9 @@ const THEME_FOES={
    // the golden feathers she stole, turning slowly round her
    P.feathers=[];for(let i=0;i<3;i++){const f=mesh(S.sheet('cb-feather',16,4,(u,v)=>{const w=.085*Math.pow(Math.sin(Math.PI*Math.min(1,.08+u*.9)),.7)*(1-.25*(Math.sin(u*40)>.75?1:0));return{p:[v*w,u*.62,-v*v*.03+u*u*.1],c:mix(C(0xffcf50),C(0x7a4a08),Math.abs(v)*.6+(1-u)*.3)}}),S.hide({kind:'bone',sc:30,bump:.004,amt:.2,rough:.35,metal:.3,env:1.2,rim:0xb07a18,side:T.DoubleSide}));root.add(f);P.feathers.push(f)}
    const em=motes(30,0xff5ae0,.07,[1.15,.2,1.15,3],.6);root.userData.top=4;
-   root.userData.anim=(t,m,w)=>{S.tick(t);em(t);const roar=m==='taunt'?1:0,sw=Math.sin(t*1.15);P.up.rotation.z=sw*.09;P.up.rotation.x=.04+Math.sin(t*.9)*.05+roar*.16;P.head.rotation.y=Math.sin(t*.7)*.26-sw*.05;P.head.rotation.z=-sw*.1;P.head.rotation.x=.06-Math.sin(t*.9)*.05-roar*.2;
+   root.userData.anim=(t,m,w0)=>{S.tick(t);em(t);move(t,m,w0,1);const roar=mv.roar,sw=Math.sin(t*1.15);P.up.rotation.z=sw*.09;P.up.rotation.x=.04+Math.sin(t*.9)*.05+roar*.16;P.head.rotation.y=Math.sin(t*.7)*.26-sw*.05;P.head.rotation.z=-sw*.1;P.head.rotation.x=.06-Math.sin(t*.9)*.05-roar*.2;
     P.hood.scale.set(1+.035*Math.sin(t*1.8)+roar*(.16+.02*Math.sin(t*26)),1,1);P.jaw.rotation.x=.5+Math.sin(t*1.8)*.06+roar*(.4+.04*Math.sin(t*22));
-    const lick=Math.max(0,Math.sin(t*2.7)),q=lick>.55||roar?1:.15;P.tongue.scale.set(1,1,q);P.tongue.rotation.y=Math.sin(t*23)*.12*q;P.tongue.rotation.x=-.2+Math.sin(t*17)*.1*q;
+    const lick=Math.max(0,Math.sin(t*2.7)),q=Math.max(lick>.55?1:.15,roar);P.tongue.scale.set(1,1,q);P.tongue.rotation.y=Math.sin(t*23)*.12*q;P.tongue.rotation.x=-.2+Math.sin(t*17)*.1*q;
     P.venom.forEach((v,i)=>{const u=(t*.55+i*.47)%1;v.position.y=-.4-(u>.45?Math.pow((u-.45)/.55,2)*1.1:0);v.scale.set(1,u<.45?u*3:1.7,1);v.visible=u<.97});
     P.arms.forEach((a,i)=>{a.rotation.x=Math.sin(t*1.5+i*2.4)*.1-roar*.35;a.rotation.z=(i?1:-1)*(.12+.07*Math.sin(t*1.2+i)+roar*.2)});P.orbs.forEach((o,i)=>{const f=.8+.2*Math.sin(t*11+i*3)*Math.sin(t*4.1);o.f1.scale.setScalar(.75*f+roar*.35);o.f2.scale.setScalar(.45*(1.6-f));o.o.position.y=.3+Math.sin(t*2.4+i)*.025;o.o.rotation.y=t*2});
     P.feathers.forEach((f,i)=>{const a=t*.55+i*2.09;f.position.set(Math.cos(a)*1.45,1.5+Math.sin(t*1.3+i*2)*.25,Math.sin(a)*1.45);f.rotation.set(.35,-a+1.57,.5)});const fl=.8+.2*Math.sin(t*6)*Math.sin(t*2.7);P.eyes.forEach(e=>e.material.opacity=fl)}}

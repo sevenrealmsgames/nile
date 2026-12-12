@@ -719,6 +719,31 @@ header{position:relative;padding-right:calc(max(4vw,16px) + 170px)}header .kit{p
 .gl3d #board .tile .gx{display:none}
 .gl3d #board .tile svg{filter:none}
 </style>
+<style>
+/* easy mode: see tools/apply_smooth.py */
+html.easy .flow.chan::before,html.easy .tile.kit svg,html.easy .tile.relic svg,html.easy .tile.lh::after,html.easy .tile.lv::after,html.easy .chip.low,html.easy .streak .pip.on,html.easy .bldl b,html.easy .fsvg svg,html.easy .bar i::after,html.easy .wbar i::after,html.easy .cat,html.easy .cat .paw,html.easy .chests button:not(.opened) svg,html.easy .mapbg .wv,html.easy .node.cur,html.easy .node.fresh,html.easy .fog,html.easy .basket.ready,html.easy .statue.ready,html.easy .roam,html.easy .roam svg,html.easy .foeintro svg,html.easy .vbar button.main,html.easy .vn.cur,html.easy .vn.fresh,html.easy .vav svg,html.easy .vbl.can,html.easy .vbird,html.easy .vbird svg,html.easy .sway,html.easy .walk,html.easy .smoke,html.easy .flick,html.easy .cloud,html.easy #scene .sun,html.easy #scene .cl,html.easy #scene .wv,html.easy #scene .glit,html.easy #scene .boat,html.easy #scene .boat svg,html.easy .jn.cur,html.easy .jvil,html.easy #journey .b3 span,html.easy .vlab.can,html.easy .jfoe,html.easy #title .tin::before,html.easy #title h1 span,html.easy #title .row button.main,html.easy #title .tsp i,html.easy #ov::before,html.easy #ov::after,html.easy .card h2,html.easy .card .row button.main,html.easy :is(.row,.vbar,.btns) button:is([data-go=menu],[data-go=jmap],#menuB,[data-go=village],[data-go=race],[data-go=relax],[data-go=how],#howB,[data-go=game],[data-go=again],#restartB,#hintB,#undoB,#sndB,#musB,#gfxB,[data-go=settings]):not(.main)::after,html.easy .kgift.ready,html.easy .card.giftc .chests button,html.easy .tile.odd::before,html.easy #title .tchest,html.easy #title .tchest .tglow,html.easy .play .bb.ready,html.easy .chip.strk,html.easy .streak.won .pip.new,html.easy #title .tm.ready,html.easy .vzoom .vmeta.ready,html.easy .dday.now{animation:none!important}
+html.easy #title .tsp{display:none}
+body:has(#title) #scene,body:has(#journey:not([hidden])) #scene{display:none}
+/* the goal line: plain numbers, no boxes */
+#gbar{background:none;border:0;padding:2px 4px;min-height:0;gap:4px 18px;text-shadow:0 2px 5px #000,0 0 14px #000a}
+#gbar .chip,#gbar .chip.done,#gbar .chip.low,#gbar .chip.strk{background:none;border:0;box-shadow:none;border-radius:0;padding:0;animation:none}
+#gbar .chip b{font-size:34px;line-height:1.1;color:#ffe08a;font-variant-numeric:tabular-nums}
+#gbar .chip.done{color:#a6f0bf}#gbar .chip.low b{color:#ff8a70}#gbar .chip.bump b{animation:bumpn .45s}
+@keyframes bumpn{50%{transform:scale(1.3)}}
+@media(max-width:900px){
+ header{padding-top:8px;padding-bottom:0}main{padding-top:2px;gap:14px}.play{gap:4px}
+ #gbar,.play>#foe+#gbar{padding:0 4px}}
+@media(max-width:560px){header h1{font-size:21px;line-height:42px;white-space:nowrap}header .kit{top:8px}
+ #gbar{gap:0 11px;margin-top:2px}#gbar .gl{font-size:17px;flex:1 0 100%;margin:0;line-height:1.15}#gbar .chip{font-size:15px;gap:5px;white-space:nowrap}#gbar .chip b{font-size:28px}#gbar .chip svg{width:32px;height:32px}.play>#foe+#gbar .gl{display:none}
+ .gl3d .play:not(:has(>#foe)) .frame{margin-top:-8px}}
+/* there is more below */
+#more{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 20px;border-radius:24px;
+ background:#0c1d3bf2;border:2px solid var(--gold);color:#ffe7a8;font:700 17px "Atkinson Hyperlegible",system-ui,sans-serif;box-shadow:0 4px 14px #000a;transition:opacity .25s}
+#more svg{width:20px;height:20px;animation:moreb 1.1s ease-in-out 12 alternate}
+@keyframes moreb{to{transform:translateY(5px)}}
+@media(min-width:901px){#more{left:auto;right:28px;transform:none}}
+#more[hidden]{display:none}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -798,6 +823,11 @@ header{position:relative;padding-right:calc(max(4vw,16px) + 170px)}header .kit{p
   </div>
  </section>
 </main>
+<button id="more" hidden aria-label="Scroll down for more">More below <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6l7 8 7-8" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<script>(function(){const b=document.getElementById('more'),d=document.documentElement,t=()=>{const o=document.getElementById('ov'),j=document.getElementById('journey'),v=document.getElementById('village');
+ b.hidden=!(scrollY<40&&d.scrollHeight-innerHeight>90&&!document.getElementById('title')&&(!o||o.hidden)&&(!j||j.hidden)&&(!v||v.hidden))};
+ b.addEventListener('click',()=>{const p=document.querySelector('.panel').getBoundingClientRect(),end=d.scrollHeight-innerHeight;scrollTo({top:p.top>innerHeight*.5?Math.min(end,p.top+scrollY-10):end,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+ addEventListener('scroll',t,{passive:true});addEventListener('resize',t);setInterval(t,500)})();</script>
 <div id="journey" hidden aria-label="Journey map">
  <div class="jview" id="jview"><canvas id="jcanvas"></canvas><div class="jover" id="jover"></div></div>
  <div class="vtop"><div class="vbanner" id="jban"></div><div class="vstats" id="jstats"></div></div>
@@ -818,6 +848,7 @@ header{position:relative;padding-right:calc(max(4vw,16px) + 170px)}header .kit{p
 <script src="lib/three/three.bundle.js"></script>
 <script src="themes/nile/board3d.js"></script>
 <script src="engine/quality3d.js"></script>
+<script>(function(){const ff=/Firefox/.test(navigator.userAgent),set=()=>document.documentElement.classList.toggle('easy',ff||Quality3D.tier===0||Quality3D.lowRes);if(ff)document.documentElement.classList.add('easy');addEventListener('DOMContentLoaded',()=>Quality3D.on(set))})();</script>
 <script src="engine/fx.js"></script>
 <script src="engine/sfxbank.js"></script>
 <script src="engine/board3d.js"></script>
@@ -962,9 +993,13 @@ let master=null,noiseBuf=null,wide=null,thunderT=0;
 // a finished sound from the bank; false while it is still being made (the caller then plays its simpler version)
 function bank(n,o){const a=A();return!!a&&!!window.SfxBank&&!!wide&&SfxBank.play(a,wide,n,o)}
 const panAt=x=>x==null?0:(x/innerWidth*2-1)*.7;
-function A(){if(!sound)return null;try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
-  const comp=ac.createDynamicsCompressor(),lim=ac.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=4;comp.knee.value=18;comp.attack.value=.004;comp.release.value=.22;
-  lim.threshold.value=-3;lim.ratio.value=20;lim.knee.value=0;lim.attack.value=.001;lim.release.value=.1;comp.connect(lim);lim.connect(ac.destination);wide=ac.createGain();wide.gain.value=.8;wide.connect(comp);
+function A(){if(!sound)return null;try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)(/Android/.test(navigator.userAgent)?{latencyHint:'balanced'}:undefined);
+  // room to spare, then a gentle rounding of the peaks: many sounds at once get fuller, never harsh. Bass below 75 Hz is
+  // taken out, since a phone's loudspeaker can only rattle at it
+  const comp=ac.createDynamicsCompressor(),trim=ac.createGain(),hp=ac.createBiquadFilter(),soft=ac.createWaveShaper(),cv=new Float32Array(2049);
+  comp.threshold.value=-18;comp.ratio.value=3;comp.knee.value=20;comp.attack.value=.008;comp.release.value=.28;trim.gain.value=.75;hp.type='highpass';hp.frequency.value=75;hp.Q.value=.6;
+  for(let i=0;i<2049;i++){const x=i/1024-1,a=Math.abs(x);cv[i]=Math.sign(x)*(a<.6?a:.6+.3*Math.tanh((a-.6)/.3))}soft.curve=cv;
+  comp.connect(hp);hp.connect(trim);trim.connect(soft);soft.connect(ac.destination);wide=ac.createGain();wide.gain.value=.8;wide.connect(comp);
   master=ac.createGain();master.gain.value=.9;master.connect(comp);
   const dl=ac.createDelay(),fb=ac.createGain(),wet=ac.createGain(),lp=ac.createBiquadFilter();
   dl.delayTime.value=.16;fb.gain.value=.32;wet.gain.value=.28;lp.type='lowpass';lp.frequency.value=2200;
@@ -978,7 +1013,7 @@ function tone(f,d,type='triangle',vol=.2,when=0,slide=0){const a=A();if(!a)retur
 function noise(d,freq,vol,when=0,q=.7){const a=A();if(!a)return;const t=a.currentTime+when;
  const n=a.createBufferSource(),f=a.createBiquadFilter(),v=a.createGain();n.buffer=noiseBuf;f.type='lowpass';f.Q.value=q;
  f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(80,t+d);
- v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.0001,t+d);n.connect(f).connect(v).connect(master);n.start(t);n.stop(t+d)}
+ v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(vol,t+.004);v.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.012,d));n.connect(f).connect(v).connect(master);n.start(t);n.stop(t+d)}
 // a rush of air: noise through a narrow filter that slides from one pitch to another
 function sweep(d,f0,f1,vol,when=0,q=1.6){const a=A();if(!a)return;const t=a.currentTime+when,n=a.createBufferSource(),f=a.createBiquadFilter(),v=a.createGain();
  n.buffer=noiseBuf;n.loop=true;f.type='bandpass';f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);
@@ -1492,7 +1527,7 @@ function firstWow(){const a=g[4]&&g[4][3],b=g[4]&&g[4][4];if(!a||!b||a.t<0||b.t<
 const CHEERS=['Wow!','Purr-fect!','Splendid!','Look at that!','Marvellous!','Brilliant!','What a combo!'];let catT=0;
 function catSay(t,ms=2600){const f=B.parentElement;if(!f)return;let c=f.querySelector('.catpal');
  if(!c){c=document.createElement('div');c.className='catpal';c.innerHTML=CAT+'<span class="bub"></span>';f.appendChild(c)}
- c.querySelector('.bub').textContent=t;c.classList.add('on');if(window.Cat3D)Cat3D.scan(c,'smile');clearTimeout(c._t);c._t=setTimeout(()=>c.classList.remove('on'),ms)}
+ c.querySelector('.bub').textContent=t;c.classList.add('on');if(window.Cat3D)Cat3D.scan(c,'purr');clearTimeout(c._t);c._t=setTimeout(()=>c.classList.remove('on'),ms)}
 const _party=party;party=function(l,near){_party(l,near);const now=performance.now();if(l>=2&&inGame&&!relaxed&&lv<30&&now-catT>9000){catT=now;catSay(CHEERS[Math.floor(Math.random()*CHEERS.length)])}};
 
 /* ---------- chests ---------- */
@@ -1992,7 +2027,7 @@ function how(){showCard(`<h2>How to play</h2><div class="howg">
  </div><div class="row"><button class="main" data-go="${inGame&&!over?'close':'menu'}">Got it</button></div>`,'wide')}
 
 /* ---------- cards ---------- */
-function showCard(h,cls){card.className='card'+(cls?' '+cls:'');card.innerHTML=h;if(window.Chest3D)Chest3D.scan(card);if(window.Cat3D)Cat3D.scan(card,'smile');ov.hidden=false;card.scrollTop=0;
+function showCard(h,cls){card.className='card'+(cls?' '+cls:'');card.innerHTML=h;if(window.Chest3D)Chest3D.scan(card);if(window.Cat3D)Cat3D.scan(card,'purr');ov.hidden=false;card.scrollTop=0;
  const b=card.querySelector('button.main')||card.querySelector('button:not([disabled])');if(b)b.focus({preventScroll:true});
  card.querySelectorAll('.count').forEach(e=>{const to=+e.dataset.to,t0=performance.now(),f=t=>{const p=Math.min(1,(t-t0)/900);e.textContent=Math.round(to*p);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)});
  requestAnimationFrame(()=>requestAnimationFrame(()=>card.querySelectorAll('.water i[data-to]').forEach(i=>i.style.left=i.dataset.to+'%')))}
