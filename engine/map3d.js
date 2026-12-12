@@ -86,7 +86,13 @@ M3.init=function(o){opts=o;KIT=window.Board3D&&window.Board3D.kit;if(!KIT)return
  M3.on=true;new ResizeObserver(resize).observe(o.view);resize();input();
  if(QY)QY.on(applyTier);kick();return true};
 
-function resize(){W=opts.view.clientWidth;H=opts.view.clientHeight;if(!W||!H)return;R.setPixelRatio(window.Quality3D?Quality3D.dpr():Math.min(devicePixelRatio||1,tier>1?2:tier?1.5:1));R.setSize(W,H,false);cam.aspect=W/H;
+/* behind another screen (the board): a little softer and fewer pictures a second, so that the game in front has the
+   device to itself. o.busy() says when the front is doing something big; the backdrop then holds still on slower devices */
+let back=null,backN=0,backAt=0;
+M3.setBehind=function(o){back=o||null;M3.behind=!!o;W=0;R.shadowMap.autoUpdate=!o;R.shadowMap.needsUpdate=true;resize();kick()};
+M3.nudge=()=>{backAt=performance.now()};
+function backWait(now){const moving=now-backAt<900,fps=moving?[24,30,60][tier]:[12,20,30][tier];if(tier<2&&!moving&&back.busy&&back.busy())return true;return now-lastT<1000/fps-5}
+function resize(){W=opts.view.clientWidth;H=opts.view.clientHeight;if(!W||!H)return;R.setPixelRatio((window.Quality3D?Quality3D.dpr():Math.min(devicePixelRatio||1,tier>1?2:tier?1.5:1))*(back?[0.7,0.75,0.85][tier]:1));R.setSize(W,H,false);cam.aspect=W/H;
  cam.fov=W/H<0.8?52:42;cam.updateProjectionMatrix();kick()}
 
 /* ---------- sky dome with a gradient that changes region by region ---------- */
@@ -386,7 +392,7 @@ function input(){const v=opts.view,pts=new Map();let last=null,vel=0,velx=0,glid
  addEventListener('pointerup',up);addEventListener('pointercancel',up);
  v.addEventListener('click',e=>{if(dragged){e.stopPropagation();e.preventDefault()}},true);
  v.addEventListener('wheel',e=>{if(e.target.closest('.vrace'))return;e.preventDefault();if(M3.vin){M3.vin.zoom(Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.0015)));if(e.deltaX)M3.vin.drag(-e.deltaX,0);return}cancelAnimationFrame(flying);if(e.ctrlKey)M3.zoomBy(Math.exp(-e.deltaY*0.01));else{cs=clamp(cs-e.deltaY*0.012/zoom,0,csMax);lat=clamp(lat+e.deltaX*0.002,-1,1);kick()}},{passive:false});
- addEventListener('keydown',e=>{if(!opts.active()||(opts.keys&&!opts.keys()))return;if(M3.vin){const r={ArrowLeft:[40,0],ArrowRight:[-40,0],ArrowUp:[0,30],ArrowDown:[0,-30]}[e.key];if(r){e.preventDefault();M3.vin.drag(...r)}else if(e.key=='+'||e.key=='=')M3.vin.zoom(1.2);else if(e.key=='-')M3.vin.zoom(0.83);return}const k={ArrowUp:1,ArrowDown:-1,PageUp:6,PageDown:-6}[e.key];
+ addEventListener('keydown',e=>{if(back||!opts.active()||(opts.keys&&!opts.keys()))return;if(M3.vin){const r={ArrowLeft:[40,0],ArrowRight:[-40,0],ArrowUp:[0,30],ArrowDown:[0,-30]}[e.key];if(r){e.preventDefault();M3.vin.drag(...r)}else if(e.key=='+'||e.key=='=')M3.vin.zoom(1.2);else if(e.key=='-')M3.vin.zoom(0.83);return}const k={ArrowUp:1,ArrowDown:-1,PageUp:6,PageDown:-6}[e.key];
   if(k){e.preventDefault();easeTo(cs+k,250)}else if(e.key=='ArrowLeft'){lat=clamp(lat-0.2,-1,1);kick()}else if(e.key=='ArrowRight'){lat=clamp(lat+0.2,-1,1);kick()}
   else if(e.key=='+'||e.key=='=')M3.zoomBy(1.2);else if(e.key=='-')M3.zoomBy(0.83)})}
 
@@ -394,14 +400,16 @@ function input(){const v=opts.view,pts=new Map();let last=null,vel=0,velx=0,glid
 function kick(){if(!raf&&M3.on)raf=requestAnimationFrame(frame)}
 M3.wake=kick;
 function frame(now){raf=0;if(document.hidden||!opts.active()){lastT=0;if(!document.hidden)setTimeout(kick,300);return}
- if(!W)resize();if(built<want){built++;buildArea(built)}const gap=lastT?now-lastT:0,w0=performance.now(),dt=lastT?Math.min(0.05,gap/1000):0.016;lastT=now;const t=now/1000;timeU.value=t;
+ if(back&&lastT&&backWait(now)){raf=requestAnimationFrame(frame);return}
+ if(back&&++backN%5==0)R.shadowMap.needsUpdate=true;
+ if(!W)resize();if(built<want){built++;buildArea(built)}const gap=lastT?now-lastT:0,w0=performance.now(),dt=lastT?Math.min(back?0.1:0.05,gap/1000):0.016;lastT=now;const t=now/1000;timeU.value=t;
  if(M3.override)M3.override(dt,t);else placeCamera();
  if(M3.onFrame)M3.onFrame(dt,t);
- placeFoes(dt,t);placeProps(dt,t);
- if(!hopping){placeToken(tokenAt);
+ if(!back){placeFoes(dt,t);placeProps(dt,t)}
+ if(!hopping&&!back){placeToken(tokenAt);
   // she turns to face you and gets on with being a cat; a carved piece just bobs
   if(token.userData.anim){const d=Math.atan2(cam.position.x-token.position.x,cam.position.z-token.position.z)+0.25-token.rotation.y;token.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*5)}else token.position.y+=Math.abs(Math.sin(t*2.2))*0.35}
- if(token.userData.anim)token.userData.anim(t,{hop:hopping?1:0,ph:5})
+ if(token.userData.anim&&!back)token.userData.anim(t,{hop:hopping?1:0,ph:5})
  beam.material.opacity=0.18+0.12*Math.sin(t*3);beam.scale.set(1+0.05*Math.sin(t*3),1,1+0.05*Math.sin(t*3));
  if(waterMat&&waterMat.map)waterMat.map.offset.y-=dt*0.08;if(KIT.D)KIT.D.time.value=t;
  const tp=_t;
@@ -412,5 +420,5 @@ function frame(now){raf=0;if(document.hidden||!opts.active()){lastT=0;if(!docume
  // twinkles over finished markers near the view
  for(const s of sparks){if(s.visible){s.userData.l-=dt;const k=Math.sin(Math.PI*clamp(s.userData.l/0.7,0,1))*3;s.scale.set(k,k,1);if(s.userData.l<=0)s.visible=false}
   else if(Math.random()<dt*1.5){const i=Math.round(cs+2+(Math.random()-0.5)*14);if(i>=0&&i<unlocked-1&&best[i]){const p=markerPos(i);s.position.set(p.x+(Math.random()-0.5)*2,p.y+3+Math.random(),p.z);s.userData.l=0.7;s.visible=true}}}
- pinOverlay();R.render(scene,cam);if(gap&&window.Quality3D)Quality3D.frame(gap,performance.now()-w0);if(!raf)raf=requestAnimationFrame(frame)}
+ if(!back)pinOverlay();R.render(scene,cam);if(gap&&!back&&window.Quality3D)Quality3D.frame(gap,performance.now()-w0);if(!raf)raf=requestAnimationFrame(frame)}
 })();

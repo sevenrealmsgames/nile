@@ -134,7 +134,7 @@ function buildTray(){if(trayG){boardG.remove(trayG);trayG.traverse(o=>{if(o.geom
  const mesh=(geo,mat,x,y,z,cast=true)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.userData.cs=cast;m.castShadow=cast&&tier>0;m.receiveShadow=true;g.add(m);return m};
  const size=N+rw*2;
  // a soft dark pool under the tray so it sits on the scene
- const sh=new T.Mesh(new T.PlaneGeometry(size*1.35,size*1.35),new T.MeshBasicMaterial({map:glowTex('halo'),color:0x000000,transparent:true,opacity:.55,depthWrite:false,blending:T.NormalBlending}));
+ const sh=new T.Mesh(new T.PlaneGeometry(size*1.35,size*1.35),new T.MeshBasicMaterial({map:shadeTex(),color:0x000000,transparent:true,opacity:.6,depthWrite:false,blending:T.NormalBlending}));
  sh.material.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','diffuseColor.a*=texture2D(map,vMapUv).r;')};sh.position.set(0.2,-0.35,-0.75);g.add(sh);
  mesh(new T.BoxGeometry(size+0.12,size+0.12,0.5),Y.slab,0,0,FLOOR-0.27);
  // floor: one painted picture of every slot, belts and water channels included
@@ -289,6 +289,10 @@ function cameraFx(now){const e=(now-shakeT)/450;cam.position.set(0,0,P);cam.up.s
  else flashL.intensity=0}
 
 /* ---------- the loop: runs only while the board is on screen; drops quality by itself if frames are slow ---------- */
+// the board's own shadow on the world behind it: a rounded square that fades to nothing well before its edge
+let _shade=null;function shadeTex(){if(_shade)return _shade;const n=128,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),d=x.createImageData(n,n);
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=Math.abs(i/(n-1)*2-1),b=Math.abs(j/(n-1)*2-1),r=Math.pow(a*a*a*a+b*b*b*b,.25),k=Math.max(0,Math.min(1,(.97-r)/.3));d.data[(j*n+i)*4+3]=255*k*k*(3-2*k)}
+ x.putImageData(d,0,0);_shade=new T.CanvasTexture(c);return _shade}
 function kick(){if(!raf&&B3.on)raf=requestAnimationFrame(frame)}
 function frame(now){raf=0;
  // while the board is hidden (village open, tab in the background) do nothing but look again a few times a second

@@ -120,12 +120,17 @@ function puff(b,n,col){for(let i=0;i<n;i++){const s=smoke.find(q=>!q.s.visible);
 V.enter=function(o={}){setup();onTap=o.onBuilding||null;V.active=true;dir=1;startPos=C.cam.position.clone();startTgt=C.target.clone();
  focusPos=null;if(o.focus!=null&&blds[o.focus]){const b=blds[o.focus];orb.az=Math.atan2(b.w.x-center.x,b.w.z-center.z)}else orb.az=Math.atan2(-side,1)*0.35+0.4;orb.el=0.62;orb.dist=165;
  Object.assign(cur,orb);M3.flyTo(TV.level-1,0);M3.override=override;M3.vin={drag,zoom,tap};C.kick();return new Promise(r=>V._entered=r)};
+// the village as a living backdrop behind the board: already there, slowly turning, and it can be dragged round
+V.behind=function(o={}){V.enter({});blend=1;if(!V.seen){V.seen=1;dayT=0.46}V.back=true;spin=o.still?0:0.018;orb.dist=o.dist||135;orb.el=o.el||0.4;
+ // begin on the side where most has been built
+ let bx=0,bz=0;for(const it of list){const b=blds[it.id];if(b&&it.open&&it.stage){bx+=(b.w.x-center.x)*it.stage;bz+=(b.w.z-center.z)*it.stage}}if(bx||bz)orb.az=Math.atan2(bx,bz)-0.45;
+ Object.assign(cur,orb);idleT=0;if(V._entered){V._entered();V._entered=null}M3.vin={drag,zoom,tap:null};C.kick()};
 V.exit=function(){if(!V.active)return Promise.resolve();dir=-1;M3.vin=null;focusPos=null;C.kick();return new Promise(r=>V._exited=r)};
 V.wide=function(){focusPos=null;orb.dist=165;orb.el=0.62};
 V.zoom=k=>zoom(k);
 V.time=d=>{if(d!=null)dayT=d;return dayT};
 // leave at once (the screen was closed): the journey camera takes over again next time
-V.leaveNow=function(){if(C){C.opts.overlay.classList.remove('vfar');dayLight(0)}V.active=false;blend=0;dir=0;M3.override=null;M3.vin=null;focusPos=null;V._tg=null}
+V.leaveNow=function(){if(C){C.opts.overlay.classList.remove('vfar');dayLight(0)}V.active=false;V.back=false;spin=0.04;blend=0;dir=0;M3.override=null;M3.vin=null;focusPos=null;V._tg=null}
 function drag(dx,dy){orb.az-=dx*0.006;orb.el=clamp(orb.el+dy*0.004,0.22,1.25);idleT=-5}
 function zoom(k){orb.dist=clamp(orb.dist/k,45,280);idleT=-5}
 function tap(x,y){if(!onTap)return;const r=C.opts.view.getBoundingClientRect(),n=new T.Vector2((x-r.left)/r.width*2-1,-((y-r.top)/r.height*2-1)),ray=new T.Raycaster();ray.setFromCamera(n,C.cam);
@@ -135,7 +140,7 @@ function override(dt,t){const now=performance.now();
  // let the journey camera place itself and its light first, so we can glide between the two
  const full=blend>=1&&dir>0;if(!full)C.placeCamera();const jp=C.cam.position.clone(),jt=C.target.clone();
  blend=clamp(blend+dir*dt/1.5,0,1);const e=ease(blend);
- idleT+=dt;if(idleT>0&&!focusPos)orb.az+=dt*0.04;
+ idleT+=dt;if(idleT>0&&!focusPos)orb.az+=dt*spin;
  const k=1-Math.pow(0.002,dt);cur.az=lerp(cur.az,orb.az,k);cur.el=lerp(cur.el,orb.el,k);cur.dist=lerp(cur.dist,orb.dist,k);
  const tg=focusPos||new T.Vector3(center.x,center.y+4,center.z);if(!V._tg)V._tg=tg.clone();V._tg.lerp(tg,k);
  const op=new T.Vector3(V._tg.x+Math.sin(cur.az)*Math.cos(cur.el)*cur.dist,V._tg.y+Math.sin(cur.el)*cur.dist,V._tg.z+Math.cos(cur.az)*Math.cos(cur.el)*cur.dist);
@@ -148,7 +153,7 @@ function override(dt,t){const now=performance.now();
  if(blend<=0&&dir<0){dayLight(0);V.active=false;C.opts.overlay.classList.remove('vfar');M3.override=null;if(V._exited){V._exited();V._exited=null}}}
 
 /* ---------- a day in the village: noon, golden hour, dusk, night, dawn ---------- */
-let nightF=0;
+let nightF=0,spin=0.04;
 let baseExp=null;
 function dayLight(e){if(baseExp==null)baseExp=C.R.toneMappingExposure;
  if(e<=0){C.R.toneMappingExposure=baseExp;C.scene.environmentIntensity=1;return}const T3=T,d=dayT,S=TV.sky,U=TV.sun;

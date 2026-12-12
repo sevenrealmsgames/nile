@@ -127,8 +127,41 @@ const THEME_MAP={
    boulder:k.merge([P(rockG(1.5,6.1,0.75,2),0,[0,0.6,0],[0,0.3,0])],[rockMat]),
    shrine:k.merge([P(box(5,0.8,5),0,[0,0.4,0]),...[[-1.8,-1.8],[1.8,-1.8],[-1.8,1.8],[1.8,1.8]].map(([x,z])=>P(new T.CylinderGeometry(0.35,0.4,4,8),0,[x,2.8,z])),P(box(5.2,0.7,5.2),0,[0,5.1,0]),P(box(1,1,1),1,[0,1.3,0])],[mat.stone,mat.gold]),
    lamp:k.merge([P(new T.CylinderGeometry(0.08,0.12,3,5),0,[0,1.5,0]),P(new T.SphereGeometry(0.32,8,6),1,[0,3.2,0])],[mat.wood,mat.lamp]),
-   boat:k.merge([P(box(1.6,0.6,6),0,[0,0.3,0]),P(box(1.2,0.3,5.2),0,[0,0.7,0]),P(new T.CylinderGeometry(0.07,0.07,6,5),0,[0,3.6,0.6]),
-    P(new T.ConeGeometry(2.4,5.4,3,1,true),1,[0.05,3.6,0.4],[0,Math.PI/2,0],[0.05,1,1])],[mat.wood,mat.sail]),
+   // a felucca under sail: a curved planked hull with a painted band and an eye on the bow, a raked mast, a long yard with a
+   // full striped sail, a steersman at the oar, cargo, ropes, and a wake behind (the bow points to +z)
+   boat:(()=>{const geoOf=(nu,nv,fn)=>{const p=[],u=[],ix=[];for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){p.push(...fn(i/nu,j/nv));u.push(i/nu,j/nv);if(i<nu&&j<nv){const a=i*(nv+1)+j,b=a+nv+1;ix.push(a,a+1,b,b,a+1,b+1)}}
+     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();return g};
+    const Z=u=>-3.9+u*8,wide=u=>1.25*Math.pow(Math.sin(Math.PI*clampU(u)),.62),rim=u=>.95+Math.pow(Math.abs(u-.46)*2,2.6)*(u>.46?1.5:.75);function clampU(u){return .035+u*.955}
+    const hull=(a,b,out=0)=>geoOf(18,8,(u,v)=>{const th=(v-.5)*Math.PI,lo=-.3+Math.pow(Math.abs(u-.5)*2,3)*.55,hi=rim(u),y=lo+(hi-lo)*(1-Math.cos(th)),yy=lo+(hi-lo)*(a+(b-a)*(1-Math.cos(th)));void y;return[Math.sin(th)*(wide(u)+out),yy,Z(u)]});
+    // a strip along each side of the hull, just under the rim
+    const band=(s,y0,y1,o)=>geoOf(18,1,(u,v)=>[s*(wide(u)+o),rim(u)+(v<.5?y0:y1),Z(u)]);
+    const rod=(a,b,r,m,r2=r)=>{const A=new T.Vector3(...a),B2=new T.Vector3(...b),d=B2.clone().sub(A),g=new T.CylinderGeometry(r2,r,d.length(),6),q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.clone().normalize());g.applyQuaternion(q);const c=A.add(B2).multiplyScalar(.5);return P(g,m,[c.x,c.y,c.z])};
+    // the sail hangs from the yard (low at the bow, high at the stern) and is drawn down to the stern by its sheet
+    const Y0=[0,1.7,3.5],Y1=[0,8.6,-1.5],CL=[.75,1.75,-2.7],sail=geoOf(12,10,(u,v)=>{const b=1-v,e=[0,1,2].map(k=>(Y0[k]+(Y1[k]-Y0[k])*u)*b+(Y0[k]*(1-u)*.35+CL[k]*(u+(1-u)*.65))*v),full=Math.sin(Math.PI*Math.min(1,u*1.05))*Math.sin(Math.PI*(v*.86+.07))*1.15;return[e[0]+full,e[1],e[2]]});
+    const sailTex=k.canvasTex(256,256,(x,w)=>{x.fillStyle='#f7ead0';x.fillRect(0,0,w,w);for(let i=0;i<w;i+=32){x.fillStyle='rgba(120,90,50,.28)';x.fillRect(i,0,2,w);x.fillStyle='rgba(255,255,255,.35)';x.fillRect(i+12,0,9,w)}
+     x.fillStyle='#b8401f';x.fillRect(0,18,w,16);x.fillRect(0,42,w,5);x.fillStyle='#1d4f9a';x.fillRect(0,206,w,12);x.fillStyle='#e0a020';x.beginPath();x.arc(150,120,30,0,7);x.fill();x.strokeStyle='#e0a020';x.lineWidth=5;for(let a=0;a<12;a++){const c=Math.cos(a*.5236),d=Math.sin(a*.5236);x.beginPath();x.moveTo(150+c*36,120+d*36);x.lineTo(150+c*48,120+d*48);x.stroke()}});
+    const plankTex=k.canvasTex(64,128,(x,w,h)=>{x.fillStyle='#a56a30';x.fillRect(0,0,w,h);for(let j=0;j<h;j+=14){x.fillStyle=j%28?'#93591f':'#b57a3c';x.fillRect(0,j,w,12);x.fillStyle='#4a2a0e';x.fillRect(0,j+12,w,2)}for(let i=0;i<26;i++){x.fillStyle='rgba(60,30,8,.25)';x.fillRect(Math.random()*w,Math.random()*h,14,1)}});
+    const foam=k.canvasTex(64,128,(x,w,h)=>{const id=x.createImageData(w,h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const t=j/h,c=Math.abs(i/w*2-1),e=Math.exp(-Math.pow((c-(.2+t*.65))/.16,2))+.35*Math.exp(-c*c*9),n=.65+.35*Math.sin(i*1.7+j*.9)*Math.sin(j*.7);id.data.set([255,255,255,255*Math.min(1,e*n*(1-t)*(1-t))],(j*w+i)*4)}x.putImageData(id,0,0)});
+    const wake=new T.PlaneGeometry(4.6,9,1,1);wake.rotateX(-Math.PI/2);const wp=wake.attributes.uv;for(let i=0;i<wp.count;i++)wp.setY(i,wake.attributes.position.getZ(i)>0?1:0);
+    const plank=M(0xffffff,{map:plankTex,side:T.DoubleSide,roughness:.75}),cloth=M(0xffffff,{map:sailTex,side:T.DoubleSide,roughness:.9,emissive:0x2a2012}),spray=new T.MeshBasicMaterial({map:foam,transparent:true,opacity:.75,depthWrite:false}),skin=M(0x8a5430),robe=M(0xf4ead6,{side:T.DoubleSide}),paint=M(0x1d6fa8,{roughness:.5,side:T.DoubleSide}),stripe=M(0xe9b949,{roughness:.4,metalness:.3,side:T.DoubleSide});
+    const jar=(x,y,z,s=1)=>[P(new T.SphereGeometry(.24*s,10,8),7,[x,y+.24*s,z],[0,0,0],[1,1.25,1]),P(new T.CylinderGeometry(.11*s,.13*s,.18*s,8),7,[x,y+.58*s,z])];
+    return k.merge([P(hull(0,1),0),P(geoOf(18,2,(u,v)=>[(v*2-1)*wide(u)*.93,.62+Math.pow(Math.abs(u-.5)*2,3)*.5,Z(u)]),0),
+     ...[-1,1].flatMap(s=>[P(band(s,-.04,-.3,.03),5),P(band(s,.05,-.05,.07),6),P(band(s,-.3,-.36,.045),6),
+      P(new T.SphereGeometry(.24,12,8),4,[s*.77,1.22,2.8],[0,s*.36,0],[.3,.62,1.3]),P(new T.SphereGeometry(.12,10,8),3,[s*.83,1.22,2.82],[0,s*.36,0],[.35,1,1])]),
+     // posts that close the bow and the stern, each with a gilded knob
+     rod([0,-.2,3.95],[0,2.75,4.2],.17,0,.13),P(new T.SphereGeometry(.2,10,8),6,[0,2.85,4.22]),rod([0,-.1,-3.8],[0,1.95,-4.05],.15,0,.1),P(new T.SphereGeometry(.15,10,8),6,[0,2.02,-4.07]),
+     ...[-2.2,-.9,1.9].map(z=>P(box(2*wide((z+3.9)/8)*.94,.1,.34),0,[0,.98,z])),
+     rod([0,.5,.9],[0,6.4,1.5],.11,0,.07),rod([0,1.55,3.75],[0,8.95,-1.75],.085,0,.04),P(cl(sail),1),
+     rod([.75,1.75,-2.7],[0,1.25,-3.3],.022,3),rod([0,6.3,1.5],[1.05,1,-.4],.02,3),rod([0,6.3,1.5],[-1.05,1,-.4],.02,3),rod([0,6.3,1.5],[0,1.9,3.95],.02,3),
+     // the steering oar, and the man who holds it
+     rod([.5,1.9,-2.7],[.85,-.25,-4.5],.05,0),P(box(.07,.75,.42),0,[.82,-.02,-4.3],[-.6,0,0]),
+     P(new T.CylinderGeometry(.16,.36,1.15,10),4,[.1,1.45,-2.95]),P(new T.SphereGeometry(.2,12,10),8,[.1,2.22,-2.92]),P(new T.SphereGeometry(.22,12,8),4,[.1,2.34,-2.95],[-.15,0,0],[1,.62,1]),rod([.2,1.9,-2.9],[.5,1.85,-2.65],.06,8),rod([0,1.9,-2.9],[.42,1.7,-2.55],.06,8),
+     P(new T.TorusGeometry(.25,.045,6,14),5,[.1,1.55,-2.95],[Math.PI/2,0,0]),
+     // cargo: jars, a bale and a basket of fruit
+     ...jar(-.45,.66,.1),...jar(.05,.66,-.15,1.1),...jar(-.25,.66,-.6,.9),P(box(.8,.5,.7),4,[.4,.95,-1.45],[0,.2,0]),P(box(.84,.07,.2),5,[.4,1.14,-1.45],[0,.2,0]),
+     P(new T.CylinderGeometry(.36,.27,.34,12),7,[.35,.85,2.5]),...[0,1,2,3,4].map(i=>P(new T.SphereGeometry(.12,8,6),9,[.35+Math.cos(i*1.26)*.17,1.07,2.5+Math.sin(i*1.26)*.17])),
+     P(box(.5,.3,.03),9,[0,9.05,-2.05],[0,Math.PI/2,0]),P(wake,2,[0,.16,-6.6])],
+     [plank,cloth,spray,mat.dark,robe,paint,stripe,M(0xb8683a,{roughness:.85}),skin,mat.red]);function cl(g){return g}})(),
    // the gate at the end of each chapter: two leaning towers and a lintel, painted bands, gold on top
    gate:k.merge([...[-1,1].flatMap(s=>[P(new T.CylinderGeometry(2.6,3.6,11,4,1),0,[s*7.5,5.5,0],[0,Math.PI/4,0],[1,1,0.55]),P(box(5.4,0.8,3),2,[s*7.5,8.6,0]),P(box(5.6,0.6,3.2),3,[s*7.5,7.6,0])]),
     P(box(11,1.6,2.4),0,[0,9.8,0]),P(box(11.4,0.5,2.6),1,[0,10.8,0]),P(new T.SphereGeometry(1,16,10),1,[0,9.9,1.25],[0,0,0],[1.2,0.8,0.3])],[mat.stone,mat.gold,mat.blue,mat.red]),

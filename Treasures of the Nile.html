@@ -742,7 +742,40 @@ body:has(#title) #scene,body:has(#journey:not([hidden])) #scene{display:none}
 #more svg{width:20px;height:20px;animation:moreb 1.1s ease-in-out 12 alternate}
 @keyframes moreb{to{transform:translateY(5px)}}
 @media(min-width:901px){#more{left:auto;right:28px;transform:none}}
+@media(max-width:560px){#more{min-height:36px;padding:3px 16px;font-size:15px;bottom:max(6px,env(safe-area-inset-bottom))}}
+/* no room under the power-ups: only a small arrow at the very edge */
+#more.slim{min-height:0;height:18px;padding:0 14px;bottom:1px;border-width:1.5px;font-size:0;gap:0}#more.slim svg{width:15px;height:13px}
 #more[hidden]{display:none}
+</style>
+<style>
+/* the village behind the board: see tools/apply_world.py */
+#world{position:fixed;inset:0;z-index:-1;overflow:hidden}#world[hidden]{display:none}
+#world .jover{display:none}#world #jcanvas{animation:wfade .6s}@keyframes wfade{from{opacity:0}}
+#world::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#081430f0 0,#081430b8 90px,#08143055 190px,#08143022 320px,#08143022 62%,#08143088)}
+html.world #scene{display:none}html.world body{touch-action:pan-y;cursor:grab}html.world body.turning{cursor:grabbing;user-select:none}
+html.world :is(.frame,.panel,#ov,#more){cursor:auto}
+html.world .panel{background:#183563ee}
+/* power-ups: small round buttons like the ones at the top, so the board and all five fit on one screen. They float
+   gently, and now and then one of them glints like the pieces on the board */
+.play .boost{margin-top:2px}.play .boost h2{display:none}
+.play .boost .bgrid{gap:clamp(8px,2.6vw,20px);align-items:flex-start;padding:6px 0 0}
+.play .boost .bb{flex:0 0 auto;width:54px;height:54px;min-height:0;max-width:none;padding:0;gap:0;margin-bottom:18px;border-radius:50%;border-width:2.5px;box-shadow:0 0 0 2px #ffd36a33,0 0 14px #ffcf4a55,inset 0 2px 0 #ffffff30,0 5px 10px #000a}
+.play .boost .bb svg{width:32px;height:32px}
+.play .boost .bb .nm{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12.5px;line-height:1.1;color:#fff6dc;text-shadow:0 1px 2px #000,0 0 6px #000,0 0 10px #000}
+.play .boost .bb.on{transform:scale(1.12)}.play .boost .bb.on .nm{color:#ffe58a;text-shadow:0 1px 2px #000,0 0 8px #000}
+.play .boost .bb .bdg{top:-6px;right:-8px;min-width:22px;height:22px;font-size:13px;line-height:18px;padding:0 4px}
+.play .boost .bb .bdg:is(.lk,.by){font-size:10px;line-height:18px;right:-12px}
+.play .boost #tip:empty{display:none}
+html .play .boost .bgrid .bb.ready:not(.on){animation:pufloat 3.4s ease-in-out infinite alternate!important}
+html .play .boost .bgrid .bb.ready::before{content:"";position:absolute;left:8px;top:6px;width:24px;height:24px;pointer-events:none;opacity:0;z-index:1;
+ background:radial-gradient(closest-side,#fff 0 12%,#fff6 24%,#fff0 60%),linear-gradient(#fff0 0 46%,#fff 50%,#fff0 54%),linear-gradient(90deg,#fff0 46%,#fff 50%,#fff0 54%);-webkit-mask:radial-gradient(closest-side,#000 10%,#0000);mask:radial-gradient(closest-side,#000 10%,#0000);animation:puglint 13s linear infinite!important}
+@keyframes pufloat{from{transform:translateY(2px)}to{transform:translateY(-3px)}}
+@keyframes puglint{0%,94%{opacity:0;transform:scale(.2) rotate(0)}96.5%{opacity:1;transform:scale(1.25) rotate(45deg)}100%{opacity:0;transform:scale(.3) rotate(90deg)}}
+.bgrid .bb:nth-child(2){--pd:-1.3s;--pg:-7.8s}.bgrid .bb:nth-child(3){--pd:-2.4s;--pg:-2.6s}.bgrid .bb:nth-child(4){--pd:-.7s;--pg:-10.4s}.bgrid .bb:nth-child(5){--pd:-3s;--pg:-5.2s}
+html .play .boost .bgrid .bb.ready{animation-delay:var(--pd,0s)!important}html .play .boost .bgrid .bb.ready::before{animation-delay:var(--pg,0s)!important}
+@media(max-width:560px){.play>#foe .fsvg.has3d{height:96px}.play .boost .bb{width:49px;height:49px}.play .boost .bb svg{width:29px;height:29px}.play .boost .bb .nm{font-size:11.5px}.play .boost .bgrid{justify-content:space-evenly;gap:4px}}
+@media(min-width:901px){header{padding-top:10px;padding-bottom:0}main{padding-top:4px}.play{gap:4px}.gl3d .frame{padding:calc(min(78vw,calc(100vh - 290px),600px)/11)}.gl3d #board{width:min(78vw,calc(100vh - 290px),600px)}}
+@media(prefers-reduced-motion:reduce){html .play .boost .bgrid .bb.ready,html .play .boost .bgrid .bb.ready::before{animation:none!important}}
 </style>
 </head>
 <body>
@@ -800,6 +833,7 @@ body:has(#title) #scene,body:has(#journey:not([hidden])) #scene{display:none}
  <div class="wv" style="top:74%"></div><div class="wv b" style="top:80%"></div><div class="wv" style="top:87%;animation-duration:18s"></div><div class="wv b" style="top:94%"></div>
  <div class="boat"><svg viewBox="0 0 60 50"><path d="M4 34h52l-8 10H12Z" fill="#3a2414"/><path d="M28 4v30" stroke="#2a1a10" stroke-width="3"/><path d="M30 3V30l24-3Z" fill="#f6e2c0"/></svg></div>
 </div>
+<div id="world" hidden></div>
 <header><h1>Treasures of the Nile</h1><p>Line up three or more matching charms.</p><div class="kit"><button data-go="gift" class="kgift" aria-label="Treasure chest" title="Treasure chest">🎁<em></em></button><button data-go="snd" aria-label="Sound on or off" title="Sound on or off">🔊</button><button data-go="settings" aria-label="Settings" title="Settings">⚙️</button></div></header>
 <main>
  <div class="play"><div id="gbar" aria-live="polite"></div><div class="frame"><div id="board" aria-label="Game board"></div><svg class="corn tl" viewBox="0 0 100 100" aria-hidden="true"><use href="#medal"/></svg><svg class="corn tr" viewBox="0 0 100 100" aria-hidden="true"><use href="#medal"/></svg><svg class="corn bl" viewBox="0 0 100 100" aria-hidden="true"><use href="#medal"/></svg><svg class="corn br" viewBox="0 0 100 100" aria-hidden="true"><use href="#medal"/></svg></div><div class="boost" title="Free! Finish levels in fewer moves to earn stars. Stars unlock power-ups, and wins and chests refill them. Coins can buy more."><h2>Power-ups <span id="tstars" style="font-family:'Atkinson Hyperlegible';font-size:17px;color:var(--ink)"></span></h2><p>Free! Finish levels in fewer moves to earn stars. Stars unlock power-ups, and wins and chests refill them. Coins can buy more.</p><div class="bgrid" id="bgrid"></div><p id="tip" aria-live="polite"></p></div></div>
@@ -825,6 +859,7 @@ body:has(#title) #scene,body:has(#journey:not([hidden])) #scene{display:none}
 </main>
 <button id="more" hidden aria-label="Scroll down for more">More below <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6l7 8 7-8" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <script>(function(){const b=document.getElementById('more'),d=document.documentElement,t=()=>{const o=document.getElementById('ov'),j=document.getElementById('journey'),v=document.getElementById('village');
+ const bo=document.querySelector('.play .boost');b.classList.toggle('slim',innerWidth<901&&!!bo&&bo.getBoundingClientRect().bottom+scrollY>innerHeight-44);
  b.hidden=!(scrollY<40&&d.scrollHeight-innerHeight>90&&!document.getElementById('title')&&(!o||o.hidden)&&(!j||j.hidden)&&(!v||v.hidden))};
  b.addEventListener('click',()=>{const p=document.querySelector('.panel').getBoundingClientRect(),end=d.scrollHeight-innerHeight;scrollTo({top:p.top>innerHeight*.5?Math.min(end,p.top+scrollY-10):end,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
  addEventListener('scroll',t,{passive:true});addEventListener('resize',t);setInterval(t,500)})();</script>
@@ -982,11 +1017,11 @@ const FOES=[
  {id:'cobra',name:'Cobra Sorceress',kind:'relic',at:12,pos:[16,27],svg:SV_COBRA,
   taunts:['Ssso, you seek my golden feathers?','My ssspell cannot be broken!','Hisss! Not one feather shall you free!'],ouch:['Hisss! My feathers!','Impossssible!']}];
 const BO=[
- {id:'mallet',name:'Stone mallet',need:3,desc:'Smash any one charm',aim:1,svg:'<path d="M22 30 58 12l12 22-36 18Z" fill="#b9a27a" stroke="#4a3a1e" stroke-width="4" stroke-linejoin="round"/><path d="M50 40 78 90" stroke="#7a4a1a" stroke-width="10" stroke-linecap="round"/>'},
- {id:'jar',name:'Water jar',need:6,desc:'Adds 3 moves',svg:'<path d="M36 14h28v10c14 8 20 22 18 38-2 18-14 26-32 26S20 80 18 62c-2-16 4-30 18-38Z" fill="#3a8fd6" stroke="#0b2f52" stroke-width="4"/><path d="M30 50q20 10 40 0" stroke="#bfe3ff" stroke-width="5" fill="none"/>'},
- {id:'storm',name:'Sandstorm',need:9,desc:'Shuffles the board',svg:'<path d="M16 34h52a12 12 0 1 0-12-12M10 52h70a12 12 0 1 1-12 12M20 70h34" stroke="#d99a3a" stroke-width="9" fill="none" stroke-linecap="round"/>'},
- {id:'beam',name:'Sun beam',need:14,desc:'Clears a whole row',aim:1,svg:'<circle cx="50" cy="30" r="16" fill="#ffcf3d" stroke="#8a5a00" stroke-width="4"/><path d="M10 66h80" stroke="#ffe58a" stroke-width="14" stroke-linecap="round"/><path d="M10 66h80" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'},
- {id:'pot',name:'Fire pot',need:20,desc:'Blasts a 3 by 3 square',aim:1,svg:'<path d="M32 30q8-10 0-20M50 28q10-12 0-24M68 30q8-10 0-20" stroke="#ff7a1a" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M16 42h68l-6 30q-4 16-28 16T22 72Z" fill="#3a3a48" stroke="#111" stroke-width="4"/><path d="M10 42h80" stroke="#7a7a8a" stroke-width="8" stroke-linecap="round"/><ellipse cx="50" cy="46" rx="28" ry="4" fill="#ffb347"/>'}];
+ {id:'mallet',name:'Stone mallet',need:1,desc:'Smash any one charm',aim:1,svg:'<path d="M22 30 58 12l12 22-36 18Z" fill="#b9a27a" stroke="#4a3a1e" stroke-width="4" stroke-linejoin="round"/><path d="M50 40 78 90" stroke="#7a4a1a" stroke-width="10" stroke-linecap="round"/>'},
+ {id:'jar',name:'Water jar',need:3,desc:'Adds 3 moves',svg:'<path d="M36 14h28v10c14 8 20 22 18 38-2 18-14 26-32 26S20 80 18 62c-2-16 4-30 18-38Z" fill="#3a8fd6" stroke="#0b2f52" stroke-width="4"/><path d="M30 50q20 10 40 0" stroke="#bfe3ff" stroke-width="5" fill="none"/>'},
+ {id:'storm',name:'Sandstorm',need:5,desc:'Shuffles the board',svg:'<path d="M16 34h52a12 12 0 1 0-12-12M10 52h70a12 12 0 1 1-12 12M20 70h34" stroke="#d99a3a" stroke-width="9" fill="none" stroke-linecap="round"/>'},
+ {id:'beam',name:'Sun beam',need:8,desc:'Clears a whole row',aim:1,svg:'<circle cx="50" cy="30" r="16" fill="#ffcf3d" stroke="#8a5a00" stroke-width="4"/><path d="M10 66h80" stroke="#ffe58a" stroke-width="14" stroke-linecap="round"/><path d="M10 66h80" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'},
+ {id:'pot',name:'Fire pot',need:12,desc:'Blasts a 3 by 3 square',aim:1,svg:'<path d="M32 30q8-10 0-20M50 28q10-12 0-24M68 30q8-10 0-20" stroke="#ff7a1a" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M16 42h68l-6 30q-4 16-28 16T22 72Z" fill="#3a3a48" stroke="#111" stroke-width="4"/><path d="M10 42h80" stroke="#7a7a8a" stroke-width="8" stroke-linecap="round"/><ellipse cx="50" cy="46" rx="28" ry="4" fill="#ffb347"/>'}];
 
 /* ---------- sound: everything is synthesised, nothing to download ---------- */
 let master=null,noiseBuf=null,wide=null,thunderT=0;
@@ -1396,7 +1431,7 @@ function check(){
 async function winLevel(){
  const L=LV[lv],st=moves>=L.m*.35?3:moves>=L.m*.15?2:1,left=moves,first=!fails[lv]&&!best[lv];
  const before=totalStars();best[lv]=Math.max(best[lv]||0,st);const after=totalStars(),gotP=[];
- for(const b of BO)if(after>=b.need){const add=(before<b.need?2:0)+(st==3?2:1);charges[b.id]=(charges[b.id]||0)+add;gotP.push((before<b.need?'<b>New!</b> ':'')+b.name+' +'+add)}
+ for(const b of BO)if(after>=b.need){const add=(before<b.need?2:0)+(st==3?3:2);charges[b.id]=(charges[b.id]||0)+add;gotP.push((before<b.need?'<b>New!</b> ':'')+b.name+' +'+add)}
  const earn=10+st*10+left*2+(first?20:0);coins+=earn;streak++;
  if(lv+2>unlocked)unlocked=Math.min(LV.length,lv+2);
  pendingChests=[st==3?'gold':'wood'];const mw=metaWin(first);const rh=raceStep(true);
@@ -1626,7 +1661,7 @@ function start(n,rel=false,bt=null){
  wowPair=null;wowOn=plain&&lv==0&&!best[0]&&!fails[0];if(wowOn)setTimeout(()=>catSay('Welcome! Swap two charms to line up three the same.',6500),1200);
  if(battle&&FOES[bt].kind=='relic'){[...Array(48).keys()].sort(()=>Math.random()-.5).slice(0,12).forEach(i=>{const o=g[i>>3][i&7];o.t=-3;o.s=6;o.lock=0;paint(o)});need.relic=12;battle.total=12}
  if(!findMove()||runs().length)shuffleSync();
- inGame=true;undoS=null;aim=null;B.classList.remove('aim');tip('');foeHud();hud();bhud();hideCard();idle();ub();dropIn();
+ inGame=true;worldBehind(true);undoS=null;aim=null;B.classList.remove('aim');tip('');foeHud();hud();bhud();hideCard();idle();ub();dropIn();
  playTune(battle?'battle':'calm');
  if(gift.length)setTimeout(()=>{callout('Win-streak gift!');const rb=B.getBoundingClientRect();gift.forEach(o=>{o.el.classList.add('born');burstAt(o.r,o.c,'#ffe58a',24,rb)})},350)}
 function chipsFor(L){let s='';if(L.col)for(const t in L.col)s+=`<span class="chip">${icon(+t)}<b>${L.col[t]}</b></span>`;
@@ -1929,7 +1964,7 @@ async function hopTo(from,to){const e=$('vav');if(!e)return;const path=[];for(le
  const nd=$('vn'+to);if(nd){nd.classList.add('fresh');const r=nd.getBoundingClientRect();sparkle(r.left+r.width/2,r.top+r.height/2,12,'#ffe58a');dust(r.left+r.width/2,r.top,16)}SFX.unlock()}
 /* ---------- the 3D journey map: the main map when the device can draw it ---------- */
 const JRN=$('journey');let jOK=null;
-function journeyOK(){if(jOK===null)jOK=!!(window.Map3D&&Map3D.init&&!/[?&]flat\b/.test(location.search)&&Map3D.init({view:$('jview'),canvas:$('jcanvas'),overlay:$('jover'),active:()=>!JRN.hidden,keys:()=>ov.hidden,onArea:jBanner}));return jOK}
+function journeyOK(){if(jOK===null)jOK=!!(window.Map3D&&Map3D.init&&!/[?&]flat\b/.test(location.search)&&Map3D.init({view:$('jview'),canvas:$('jcanvas'),overlay:$('jover'),active:()=>!JRN.hidden||worldOn,keys:()=>ov.hidden,onArea:jBanner}));return jOK}
 function jBanner(a){if(inVillage3D())return;mapCh=a;const b=$('jban');b.innerHTML=`<small>${Map3D.regionName(a)} · ${Map3D.regionTime(a)}</small><b>${CH[a]}</b><span>Levels ${a*25+1} to ${a*25+25}${a*25<unlocked?'':' · not reached yet'}</span>`;
  b.classList.remove('swap');void b.offsetWidth;b.classList.add('swap')}
 function renderJourney(){const props3=!!(window.Map3D&&Map3D.setProps&&window.THEME_MAP&&THEME_MAP.props),pl=[];const fr=frontArea(),n=Math.min(unlocked,200),last=Math.min(199,(fr+2)*25-1),items=[];
@@ -1956,7 +1991,19 @@ function renderJourney(){const props3=!!(window.Map3D&&Map3D.setProps&&window.TH
  $('jrace').innerHTML=race.on?raceHTML():'';requestAnimationFrame(()=>requestAnimationFrame(()=>JRN.querySelectorAll('.water i[data-to]').forEach(i=>i.style.left=i.dataset.to+'%')));
  $('jbar').innerHTML=`<button class="main" data-go="pick" data-n="${n-1}">▶ Play level ${n}</button><button data-go="village">Village</button>${race.on?'':'<button data-go="race">Felucca race</button>'}<button data-go="relax">Relaxed play</button><button data-go="how">How to play</button>${inGame&&!over?'<button data-go="game">Back to my game</button>':''}`;
  sndTxt()}
-function journey(ch){hideCard();VIL.hidden=true;const opening=JRN.hidden,fromVillage=inVillage3D();if(opening&&Map3D.village)Map3D.village.leaveNow();else if(fromVillage)Map3D.village.exit().then(()=>jBanner(Map3D.areaInView()));JRN.hidden=false;document.body.style.overflow='hidden';if(opening||!musT)playTune('village');
+let worldOn=false;
+function worldBehind(on){on=!!on&&inGame&&journeyOK()&&!!(Map3D.village&&Map3D.village.behind)&&JRN.hidden&&VIL.hidden&&!titleEl;
+ if(on===worldOn){if(on)Map3D.village.set(vList());return}
+ worldOn=on;const w=$('world'),v=$('jview');
+ try{if(on){Map3D.setOverlay([]);w.appendChild(v);w.hidden=false;Map3D.village.set(vList());Map3D.setBehind({busy:()=>busy||fxRun});Map3D.village.behind({still:RM})}
+  else{Map3D.village.leaveNow();JRN.prepend(v);w.hidden=true;Map3D.setBehind(null)}}catch(e){console.warn('world',e)}
+ document.documentElement.classList.toggle('world',on)}
+// turning it: any part of the page that is not for playing
+{let d=null;const no='.frame,.panel,.boost button,button,a,input,#ov,#title,#journey,#village,.catpal,#foe';
+ addEventListener('pointerdown',e=>{if(!worldOn||e.button||!ov.hidden||(e.target.closest&&e.target.closest(no)))return;d={id:e.pointerId,x:e.clientX,y:e.clientY}});
+ addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id||!worldOn||!Map3D.vin)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;document.body.classList.add('turning');Map3D.nudge();Map3D.vin.drag(dx,e.pointerType=='mouse'?dy:0)});
+ const up=()=>{d=null;document.body.classList.remove('turning')};addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+function journey(ch){worldBehind(false);hideCard();VIL.hidden=true;const opening=JRN.hidden,fromVillage=inVillage3D();if(opening&&Map3D.village)Map3D.village.leaveNow();else if(fromVillage)Map3D.village.exit().then(()=>jBanner(Map3D.areaInView()));JRN.hidden=false;document.body.style.overflow='hidden';if(opening||!musT)playTune('village');
  const prevSeen=seenUnlock;renderJourney();const cur=Math.min(unlocked,200)-1;
  if(opening){const fresh=prevSeen>0&&unlocked>prevSeen&&cur>=1,from=Math.max(prevSeen-1,cur-5,0);Map3D.token(fresh?from:cur);
   if(ch!=null&&ch!==frontArea())Map3D.flyTo(ch*25+2,0);else Map3D.flyTo(fresh?from:cur,0);
@@ -1969,14 +2016,14 @@ const inVillage3D=()=>!!(jOK&&Map3D.village&&Map3D.village.active);
 const vList=()=>BLD.map((b,i)=>({id:i,style:b.s,stage:bld[i]||0,open:Math.floor(i/3)*25<unlocked}));
 function vOverlay(){Map3D.setOverlay(BLD.map((b,i)=>{const st=bld[i]||0,ch=Math.floor(i/3),open=ch*25<unlocked,can=open&&st<3&&coins>=bcost(i);
  return{pos:Map3D.village.plotTop(i),html:open?`<button class="vlab${can?' can':''}" data-go="bld" data-n="${i}" aria-label="${b.n}, stage ${st} of 3${can?', ready to restore':''}">${can?'<b>!</b>':''}${b.n} <i>${'★'.repeat(st)}${'☆'.repeat(3-st)}</i></button>`:`<div class="vlab lock">${b.n}<small>Opens in ${CH[ch]}</small></div>`}}))}
-function village3D(ch,riseId){hideCard();VIL.hidden=true;const opening=JRN.hidden;JRN.hidden=false;document.body.style.overflow='hidden';if(opening||!musT)playTune('village');
+function village3D(ch,riseId){worldBehind(false);hideCard();VIL.hidden=true;const opening=JRN.hidden;JRN.hidden=false;document.body.style.overflow='hidden';if(opening||!musT)playTune('village');
  if(opening)renderJourney();
  Map3D.village.set(vList(),riseId);vOverlay();
  const b=$('jban');b.innerHTML=`<small>Your village · by the river</small><b>${THEME_VILLAGE.name}</b><span>City ${cityPct()}% restored · drag to look around</span>`;
  $('jstats').innerHTML=`<span>${COINI}<b>${coins.toLocaleString()}</b></span><span>★ <b>${totalStars()}</b></span><span>City <b>${cityPct()}%</b></span>`;$('jrace').innerHTML='';
  $('jbar').innerHTML=`<button class="main" data-go="jmap">◀ Back to the journey</button><button data-go="pick" data-n="${Math.min(unlocked,200)-1}">▶ Play level ${Math.min(unlocked,200)}</button>${inGame&&!over?'<button data-go="game">Back to my game</button>':''}`;
  sndTxt();if(!Map3D.village.active)Map3D.village.enter({focus:riseId,onBuilding:id=>{pendingChests=[];bcard(id)}})}
-function closeVillage(){if(jOK&&Map3D.village)Map3D.village.leaveNow();if(VIL.hidden&&JRN.hidden)return;VIL.hidden=true;JRN.hidden=true;document.body.style.overflow='';if(inGame&&!over)playTune(battle?'battle':'calm');else stopMusic()}
+function closeVillage(){if(worldOn)return;if(jOK&&Map3D.village)Map3D.village.leaveNow();if(VIL.hidden&&JRN.hidden)return;VIL.hidden=true;JRN.hidden=true;document.body.style.overflow='';if(inGame&&!over)playTune(battle?'battle':'calm');else stopMusic();worldBehind(true)}
 function vHome(){const[x,y]=NODE[Math.min(unlocked,200)-1];flyTo(x,y-60,800)}
 function menu(ch){if(journeyOK())return journey(ch);villageMenu(ch)}
 function villageMenu(ch,riseId){if(journeyOK()&&Map3D.village)return village3D(ch,riseId);valleyMenu(ch)}
@@ -2123,9 +2170,9 @@ function undo(){if(!undoS||busy||over)return;unhint();setSel(null);B.innerHTML='
 /* ---------- power-ups ---------- */
 function bhud(){const ts=totalStars();$('tstars').textContent='· '+ts+' ★ earned';
  $('bgrid').innerHTML=BO.map(b=>{const lock=ts<b.need,n=charges[b.id]||0,buy=!lock&&!n;
-  return `<button class="bb ${aim===b.id?'on':''} ${lock?'lock':buy?'buy':'ready'}" data-b="${b.id}" ${lock||(buy&&coins<50)||(b.id=='jar'&&relaxed)?'disabled':''} title="${b.name}: ${b.desc}${lock?' (unlocks at '+b.need+' stars)':buy?' (buy one for 50 coins)':''}" aria-label="${b.name}: ${lock?'unlocks at '+b.need+' stars':buy?'buy one for 50 coins':n+' ready. '+b.desc}"><svg viewBox="0 0 100 100">${b.svg}</svg><span class="nm">${b.name}</span>${lock?`<i class="bdg lk">🔒 ${b.need}★</i>`:buy?'<i class="bdg by">50 coins</i>':`<i class="bdg">${n}</i>`}<small>${b.desc}</small></button>`}).join('')}
+  return `<button class="bb ${aim===b.id?'on':''} ${lock?'lock':buy?'buy':'ready'}" data-b="${b.id}" ${lock||(buy&&coins<30)||(b.id=='jar'&&relaxed)?'disabled':''} title="${b.name}: ${b.desc}${lock?' (unlocks at '+b.need+' stars)':buy?' (buy one for 30 coins)':''}" aria-label="${b.name}: ${lock?'unlocks at '+b.need+' stars':buy?'buy one for 30 coins':n+' ready. '+b.desc}"><svg viewBox="0 0 100 100">${b.svg}</svg><span class="nm">${b.name}</span>${lock?`<i class="bdg lk">🔒 ${b.need}★</i>`:buy?'<i class="bdg by">30 coins</i>':`<i class="bdg">${n}</i>`}<small>${b.desc}</small></button>`}).join('')}
 $('bgrid').addEventListener('click',async e=>{const el=e.target.closest('.bb');if(!el||busy||over)return;const b=BO.find(x=>x.id==el.dataset.b);
- if(!(charges[b.id]>0)){if(coins>=50){coins-=50;charges[b.id]=1;save();bhud();hud();SFX.coin();tip(`Bought a ${b.name} for 50 coins.`)}return}
+ if(!(charges[b.id]>0)){if(coins>=30){coins-=30;charges[b.id]=1;save();bhud();hud();SFX.coin();tip(`Bought a ${b.name} for 30 coins.`)}return}
  if(b.aim){aim=aim===b.id?null:b.id;B.classList.toggle('aim',!!aim);setSel(null);tip(aim?(aim=='mallet'?'Click the charm you want to smash.':aim=='pot'?'Click the middle of the square you want to blast.':'Click any charm in the row you want to clear.'):'');bhud();return}
  charges[b.id]--;save();undoS=null;ub();beep(700);
  const G0=g;busy=true;bhud();
@@ -2232,6 +2279,7 @@ setInterval(()=>{if(document.hidden||!ov.hidden||RM)return;shimN++;
 if(location.protocol==='file:')window.__nile={get:()=>({moves,score,need:{...need},battle,coins,over,busy,lv,unlocked,race,chests:pendingChests,charges}),setMoves:v=>{moves=v;hud()},
  grid:()=>g.map(r=>r.map(o=>o?o.t+(o.s?'s'+o.s:'')+(o.lock?'L':''):'#')),win:()=>{for(const k in need)need[k]=0;if(battle){battle.lives=0}score=1e6;check()},addCoins:v=>{coins+=v;save();hud()},move:()=>{const m=findMove();return m?m.map(o=>[o.r,o.c]):null},put:(r,c,t,sp)=>{const o=g[r][c];o.t=t;o.s=sp;o.lock=0;paint(o)}};
 
+BO.forEach(b=>{if(totalStars()>=b.need&&charges[b.id]==null)charges[b.id]=3});
 newBoard();hud();bhud();ub();
 if(window.Quality3D){Quality3D.start(K);Quality3D.on(()=>fxSize())}
 if(sound&&window.SfxBank)setTimeout(()=>SfxBank.load(),1200);

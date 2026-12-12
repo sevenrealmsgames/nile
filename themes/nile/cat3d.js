@@ -13,25 +13,30 @@ const DAY=[['look',3.2],['lick',4.2],['rub',3.8],['purr',2.8],['look',3.4],['wav
 const THEME_CAT={height:2.95,
  build(k,{low=false}={}){const T=k.THREE;if(!S)S=window.Sculpt3D(T);const L=S.limb,B=S.blob,C=S.lin,mix=S.mix,nz=S.noise,V=(x,y,z)=>new T.Vector3(x,y,z),lite=!!(window.Quality3D&&Quality3D.tier===0),key=low?'cL-':'c-',cell=low?.05:.034;
   const root=new T.Group(),piv=(p,par)=>{const g=new T.Group();g.position.set(...p);(par||root).add(g);return g},mesh=(g,m,par,p=[0,0,0],r=[0,0,0],s=1)=>{const o=new T.Mesh(g,m);o.position.set(...p);o.rotation.set(...r);if(s.length)o.scale.set(...s);else o.scale.setScalar(s);o.castShadow=true;par.add(o);return o};
-  const coat=S.hide({kind:'fur',sc:17,bump:.03,amt:.22,rim:0x4a3a30,rough:.85,env:.4}),gold=new T.MeshStandardMaterial({color:0xffc63a,metalness:.55,roughness:.28,emissive:0x5a3600}),flat=(c,o={})=>new T.MeshBasicMaterial(Object.assign({color:c,toneMapped:false},o));
+  const coat=S.hide({kind:'fur',sc:17,bump:.03,amt:.22,rim:0x3a2e26,rough:.85,env:.4}),gold=new T.MeshStandardMaterial({color:0xffc63a,metalness:.55,roughness:.28,emissive:0x5a3600}),flat=(c,o={})=>new T.MeshBasicMaterial(Object.assign({color:c,toneMapped:false},o));
   // ---- her coat, painted on by place: hard-edged patches with ragged, furry borders ----
   if(low)coat.color.set(0xcfcac4);   // the map's desert sun is strong: this keeps her white fur from bleaching out
-  const white=C(0xf7efe2),cream=C(0xe6d6bf),black=C(0x1b1715),brown=C(0x4c3325),ginger=C(0xc9742a),sand=C(0xe0a05a),pink=C(0xf2a0a6);
-  const rag=(x,y,z)=>(nz(x*13,y*13,z*13)-.5)*.11+(nz(x*31,y*9,z*31)-.5)*.07,gin=(x,y,z)=>mix(ginger,sand,nz(x*9,y*5,z*9)*.75),blk=(x,y,z)=>mix(black,brown,nz(x*8,y*5,z*8)*.35),wht=(x,y,z)=>mix(white,cream,nz(x*6,y*4,z*6)*.4);
+  const white=C(0xf7efe2),cream=C(0xe6d6bf),black=C(0x14100f),brown=C(0x3a271d),ginger=C(0xbd7430),sand=C(0xdba664),pink=C(0xf2a0a6);
+  const rag=(x,y,z)=>(nz(x*13,y*13,z*13)-.5)*.11+(nz(x*31,y*9,z*31)-.5)*.07,gin=(x,y,z)=>mix(ginger,sand,nz(x*9,y*5,z*9)*.75),blk=(x,y,z)=>mix(black,brown,nz(x*8,y*5,z*8)*.3),wht=(x,y,z)=>mix(white,cream,nz(x*6,y*4,z*6)*.4);
   const tortie=(x,y,z)=>{const a=nz(x*4.2+7,y*3.4,z*4.2)+rag(x,y,z)*.6;return a>.56?gin(x,y,z):a>.44?mix(brown,ginger,.3):blk(x,y,z)};
   const within=(x,y,cx,cy,rx,ry)=>Math.hypot((x-cx)/rx,(y-cy)/ry);
-  const faceCol=(x,y,z)=>{const g=rag(x,y,z),X=x+g*.6,Y=y+g*.6;if(z<-.08)return Y<.3?wht(x,y,z):tortie(x,y,z);
-   if(Math.abs(X-.015)<.075+clamp(.62-Y,0,.4)*.42&&Y<.96)return wht(x,y,z);          // the blaze and muzzle
-   if(Y<.27)return wht(x,y,z);                                                        // chin and cheeks
-   if(X<0){if(within(X,Y,-.4,.5,.4,.27)<1)return blk(x,y,z);return Y>.6?gin(x,y,z):wht(x,y,z)}   // black patch, ginger crown
-   if(Y>.76||X>.6)return blk(x,y,z);return within(X,Y,.36,.52,.32,.3)<1?gin(x,y,z):blk(x,y,z)};  // ginger patch, black crown
-  const bodyCol=(x,y,z)=>{const g=rag(x,y,z),X=x+g,Z=z+g;if(within(X,y+g,.47,.82,.2,.34)<1&&z>-.1)return blk(x,y,z);const bib=Z>.16-clamp(.5-y,0,.5)*.35&&Math.abs(X)<.42+clamp(.45-y,0,.4)*.9;return bib||y<.12?wht(x,y,z):tortie(x,y,z)};
+  // her face, patch by patch from the photograph (left and right as you look at her): a ginger crown on the left with a
+  // black patch over that eye and a black lick beside the blaze; a white blaze that widens into a white muzzle and chin;
+  // ginger round the other eye, then black from the ear down the outer edge
+  const faceCol=(x,y,z)=>{const g=rag(x,y,z),X=x+g*.55,Y=y+g*.55;
+   if(z<-.08)return Y<.36?wht(x,y,z):X<.03?gin(x,y,z):blk(x,y,z);
+   if(Y<.9&&Math.abs(X-.03-(Y-.34)*.05)<.07+clamp(.72-Y,0,.45)*.4)return wht(x,y,z);
+   if(Y<.3)return wht(x,y,z);
+   if(X<-.6)return Y>.46?gin(x,y,z):wht(x,y,z);
+   if(X<.04){if(within(X,Y,-.11,.84,.075,.2)<1||within(X,Y,-.37,.53,.35,.265)<1)return blk(x,y,z);return Y>.56?gin(x,y,z):wht(x,y,z)}
+   if(Y>.8)return blk(x,y,z);if(within(X,Y,.31,.6,.21,.25)<1)return gin(x,y,z);return X>.38&&Y>.43?blk(x,y,z):wht(x,y,z)};
+  const bodyCol=(x,y,z)=>{const g=rag(x,y,z),X=x+g,Z=z+g;if(within(X,y+g,.47,.82,.2,.34)<1&&z>-.1)return blk(x,y,z);const bib=Z>.16-clamp(.5-y,0,.5)*.35&&Math.abs(X)<.42+clamp(.45-y,0,.4)*.9;if(bib||y<.3+(X>0?.06:0))return wht(x,y,z);return X>.12?(within(X,y+g,.5,.72,.3,.55)<1&&Z>-.22?blk(x,y,z):gin(x,y,z)):tortie(x,y,z)};
 
   // ---- body: a soft pear, sitting, with a paler bib and round haunches ----
   const body=piv([0,0,0]);
   mesh(S.clay(key+'body',{cell,ops:[B([0,.62,-.12],[.6,.64,.6],.1),L([0,.6,.02],[0,1.22,.08],.46,.33,.14),B([.4,.36,.08],[.3,.35,.46],.1).both(),B([.4,.12,.5],[.17,.12,.25],.07).both()],col:bodyCol}),coat,body);
   // ---- long fur: tufts laid in rows, each with its own lean ----
-  const tmpN=V(0,0,0),rn=(i,q)=>{const v=Math.sin(i*127.1+q*311.7)*43758.5;return v-Math.floor(v)},hx=c=>new T.Color(c[0],c[1],c[2]).getHex(),tuft=(p,d,l,rad,col,b=[0,-.25,0])=>({p,d,l,r:rad,b,c0:hx(col),c1:hx(mix(col,white,.12)),flat:.42,pow:.75});
+  const tmpN=V(0,0,0),rn=(i,q)=>{const v=Math.sin(i*127.1+q*311.7)*43758.5;return v-Math.floor(v)},hx=c=>new T.Color(c[0],c[1],c[2]).getHex(),tuft=(p,d,l,rad,col,b=[0,-.25,0])=>({p,d,l,r:rad,b,c0:hx(col),c1:hx(mix(col,white,col[0]+col[1]+col[2]<.12?.015:.12)),flat:.42,pow:.75});
   const fluff=(name,n,at,c=[0,.6,-.1])=>{n=Math.round(n*(low?.4:lite?.65:1));const had=S.has(key+name),list=[];if(!had)for(let i=0;i<n;i++)list.push(at(i,n));const g=S.spikes(key+name,list,{seg:4,rings:3});
    if(!had){const p=g.attributes.position,m=g.attributes.normal;for(let i=0;i<p.count;i++){tmpN.set(p.getX(i)-c[0],(p.getY(i)-c[1])*.5+.12,p.getZ(i)-c[2]).normalize();m.setXYZ(i,tmpN.x*.85+m.getX(i)*.15,tmpN.y*.85+m.getY(i)*.15,tmpN.z*.85+m.getZ(i)*.15)}}return g};
   // her white ruff, spilling over her chest from under the collar
@@ -63,19 +68,19 @@ const THEME_CAT={height:2.95,
   // a soft, uneven outline all over the crown and the back of the head
   mesh(fluff('halo',150,(i,n)=>{const a=rn(i,1)*6.283,v=rn(i,2),c=Math.sqrt(1-v*v),x=Math.sin(a)*c*.73,y=.54+v*.6,z=Math.cos(a)*c*.59;if(z>.3)return tuft([0,.6,-.4],[0,.2,-1],.1,.05,tortie(0,.6,-.4));return tuft([x,y,z],[x*1.2,v*.5+.1,z-.5],.13+rn(i,3)*.12,.06,faceCol(x,y,z))},[0,.5,0]),coat,head);
   mesh(fluff('crown',70,(i,n)=>{const x=(rn(i,1)-.5)*.62,z=-.05+rn(i,2)*.3;return tuft([x,1.13-x*x*.5-z*z*.6,z],[x*.7,.7,-.5+rn(i,4)*.5],.15+rn(i,3)*.12,.05,faceCol(x,1.05,z))},[0,.5,0]),coat,head);
-  const ears=[-1,1].map(s=>{const e=piv([s*.43,.97,-.02],head);const q=piv([0,0,0],e);q.scale.x=s;mesh(S.clay(key+'ear'+s,{cell:cell*.8,ops:[L([0,-.1,0],[.07,.44,-.03],.265,.045,.05),B([.02,.14,.27],[.15,.27,.17],.05).dig()],col:(x,y,z,nx,ny,n)=>z>.035&&Math.abs(x-.03)<.14&&y>-.12&&y<.34&&n>.2?mix(pink,C(0xd07a78),clamp(.5-y,0,1)*.6):s<0?gin(x,y,z):mix(blk(x,y,z),ginger,clamp(.12-y,0,.3)*1.5)}),coat,q);
+  const ears=[-1,1].map(s=>{const e=piv([s*.43,.97,-.02],head);const q=piv([0,0,0],e);q.scale.x=s;mesh(S.clay(key+'ear'+s,{cell:cell*.8,ops:[L([0,-.1,0],[.07,.44,-.03],.265,.045,.05),B([.02,.14,.27],[.15,.27,.17],.05).dig()],col:(x,y,z,nx,ny,n)=>z>.035&&Math.abs(x-.03)<.14&&y>-.12&&y<.34&&n>.2?mix(C(0xc99a90),C(0x7a5850),clamp(.45-y,0,1)*(s<0?.7:1.3)):s<0?gin(x,y,z):blk(x,y,z)}),coat,q);
    mesh(fluff('et'+s,20,i=>tuft([-.03+rn(i,1)*.12,-.04+rn(i,2)*.08,.1],[(rn(i,3)-.5)*.6,1,.35],.2+rn(i,4)*.14,.024,wht(i,0,0),[0,0,.1])),coat,q);return e});
   mesh(new T.TorusGeometry(.085,.02,8,20),gold,ears[1],[.24,.06,.05],[0,.5,0]);
 
-  // eyes: painted the anime way, deep green with two lights in each
+  // eyes: dark amber, with two lights in each
   const tex=k.catEye||(k.catEye=k.canvasTex(256,256,(x,w)=>{x.clearRect(0,0,w,w);const disc=(a,b,r,f,ry)=>{x.beginPath();x.ellipse(a,b,r,ry||r,0,0,7);x.fillStyle=f;x.fill()};disc(128,128,126,'#0b0b12');
-   let g=x.createLinearGradient(0,20,0,236);g.addColorStop(0,'#7a4a08');g.addColorStop(.42,'#d99a1c');g.addColorStop(.75,'#f2cf45');g.addColorStop(1,'#e6f08a');disc(128,132,110,g);g=x.createRadialGradient(128,205,4,128,205,74);g.addColorStop(0,'rgba(255,255,190,.95)');g.addColorStop(1,'rgba(255,255,190,0)');disc(128,132,108,g);
+   let g=x.createLinearGradient(0,20,0,236);g.addColorStop(0,'#3a2808');g.addColorStop(.42,'#7d5c1c');g.addColorStop(.75,'#b08d35');g.addColorStop(1,'#cdb866');disc(128,132,110,g);g=x.createRadialGradient(128,205,4,128,205,74);g.addColorStop(0,'rgba(240,222,140,.7)');g.addColorStop(1,'rgba(255,255,190,0)');disc(128,132,108,g);
    disc(128,124,58,'#07070d',84);disc(88,80,35,'#fff',39);disc(168,178,17,'#fff');disc(172,86,9,'rgba(255,255,255,.85)')}));
   const eg=new T.SphereGeometry(.205,28,20);{const p=eg.attributes.position,u=eg.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,.5+p.getX(i)/.41,.5+p.getY(i)/.41)}
   const em=flat(0xffffff,{map:tex}),lines=[flat(0x8a6f58),flat(0x3a1a0c)],eyes=[-1,1].map(s=>{const line=lines[s<0?0:1],e=piv([s*.3,.5,.505],head);e.rotation.set(-.03,s*.3,0);const open=mesh(eg,em,e,[0,0,0],[0,0,0],[1,1.16,.42]);
    // the closed eye: a lid resting in a soft downward curve, as a contented cat's does
 const joy=piv([0,.045,.085],e);mesh(new T.TorusGeometry(.17,.017,8,28,Math.PI*.8),line,joy,[0,0,0],[0,0,Math.PI*1.1],[1,.62,.6]);joy.visible=false;return{open,joy,s}});
-  const nose=mesh(new T.SphereGeometry(.052,14,10),new T.MeshStandardMaterial({color:0x3a2226,roughness:.25,emissive:0x120608}),head,[0,.335,.668],[0,0,0],[1.25,.8,.6]);
+  const nose=mesh(new T.SphereGeometry(.052,14,10),new T.MeshStandardMaterial({color:0x1a1214,roughness:.25,emissive:0x050203}),head,[0,.335,.668],[0,0,0],[1.25,.8,.6]);
   // mouth: a small, soft curl
   const curl=piv([0,.262,.662],head);for(const s of[-1,1])mesh(new T.TorusGeometry(.055,.0125,8,16,Math.PI),flat(0x5a2c30),curl,[s*.055,0,0],[0,0,Math.PI]);
   const tongue=piv([0,.2,.62],head);mesh(S.clay('c-tongue',{cell:.018,ops:[B([0,0,.06],[.062,.026,.12],.03),B([0,.0,.14],[.055,.026,.05],.03)],col:()=>pink}),new T.MeshStandardMaterial({vertexColors:true,roughness:.35,emissive:0x50101c}),tongue);
