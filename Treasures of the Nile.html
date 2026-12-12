@@ -795,10 +795,26 @@ html .play .boost .bgrid .bb.ready{animation-delay:var(--pd,0s)!important}html .
 .card{scrollbar-width:thin;scrollbar-color:#e9b949 #0c1d3b}.jtxt small .coin{margin-right:3px}
 .jarbig:disabled{filter:grayscale(.75) brightness(.75);opacity:1}
 .play .boost .bgrid .bb[data-b=jar]{border-color:#9fe0ff;background:radial-gradient(circle at 50% 32%,#4fb4f0,#0c3c78 74%);box-shadow:0 0 0 2px #7fd0ff55,0 0 18px #4fb4f0aa,inset 0 2px 0 #ffffff50,0 5px 10px #000a}
-@media(max-width:470px){.play .boost .bb .nm{white-space:normal;width:64px;text-align:center;line-height:1.05}.play .boost .bb{margin-bottom:29px}}
+@media(min-width:561px){.play .boost .bgrid{gap:44px}}
+@media(max-width:560px){.play .boost .bb .nm{white-space:normal;width:64px;text-align:center;line-height:1.05}.play .boost .bb{margin-bottom:29px}}
 .jriver{position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none;border-radius:12px}
 .jriver i{position:absolute;left:-6%;right:-6%;top:0;height:170%;background:linear-gradient(#7fd0ff00,#7fd0ff66 12%,#2f8fd8aa 50%,#7fd0ff66 88%,#7fd0ff00);transform:translateY(-100%);animation:jriver 1.8s cubic-bezier(.45,.05,.6,1) forwards}@keyframes jriver{to{transform:translateY(62%)}}
 @media(max-width:560px){.jarbig{padding:12px 14px;gap:12px}.jarbig>svg{width:74px;height:74px}.jtxt b{font-size:21px}.jtxt em{font-size:26px}}
+</style>
+<style>
+/* the goal, large, at the start of a level: see tools/apply_calm.py */
+.gshow{position:fixed;inset:0;z-index:6;background:#06102a99;cursor:pointer}
+.gin{position:absolute;transform:translate(-50%,-50%);width:max-content;max-width:min(94vw,620px);text-align:center;color:#fff;text-shadow:0 3px 8px #000,0 0 22px #000c}
+.gin small{display:block;font:700 18px "Atkinson Hyperlegible",system-ui,sans-serif;letter-spacing:.08em;color:#cfe0ff}
+.gin h2{font:400 clamp(34px,8vw,54px)/1.1 Marcellus,serif;color:var(--gold);margin:2px 0 12px}
+.glist{display:grid;gap:10px;justify-items:center}
+.gone{display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 26px 8px 16px;border-radius:26px;background:linear-gradient(#17366ef2,#0a1b3ef2);border:3px solid var(--gold);box-shadow:0 0 0 4px #ffd36a33,0 0 34px #ffcf4a77,0 10px 22px #000a}
+.gone svg{width:clamp(54px,14vw,84px);height:clamp(54px,14vw,84px);flex:none}.gone b{font-size:clamp(44px,12vw,76px);line-height:1;color:#ffe58a;font-variant-numeric:tabular-nums}.gone span:last-child{font-size:clamp(19px,5vw,28px);font-weight:700;text-align:left;max-width:9em;line-height:1.1}
+.gstar{font-size:clamp(44px,12vw,70px);line-height:1;color:#ffcf3d}
+.gmv{display:inline-block;margin:14px 0 0;font-size:clamp(22px,6vw,32px);font-weight:700}.gmv b{font-size:1.5em;color:#ffe58a;margin:0 .1em}
+.gin.going small,.gin.going h2{opacity:0;transition:opacity .25s}
+#gbar.gwait .chip:not(.strk){opacity:0}#gbar .chip{transition:opacity .2s}#gbar .chip.gland{opacity:1!important;animation:gland .6s cubic-bezier(.3,1.6,.5,1)!important}@keyframes gland{0%{transform:scale(1)}35%{transform:scale(1.4)}100%{transform:scale(1)}}
+@media(max-height:640px){.gone{padding:4px 20px 4px 12px}.glist{gap:6px}.gone svg{width:48px;height:48px}.gone b{font-size:42px}.gin h2{margin-bottom:6px;font-size:32px}}
 </style>
 </head>
 <body>
@@ -1687,6 +1703,27 @@ function hud(){
  $('goal').innerHTML=h;$('gbar').innerHTML=gb}
 
 /* ---------- starting levels ---------- */
+// returns how long it takes (ms), so that other messages can wait their turn
+let goalShow=null;
+function goalIntro(){if(goalShow)goalShow(true);const bar=$('gbar');if(relaxed)return 0;
+ const L=battle?{}:LV[lv],items=[...bar.querySelectorAll('.chip')].filter(c=>!c.classList.contains('strk')&&!c.classList.contains('mv')&&!c.classList.contains('hp')),keys=[...(L.score?['score']:[]),...Object.keys(need)];
+ if(!items.length)return 0;const G0=g,what=k=>k=='score'?'points':gname(k);
+ const o=document.createElement('div');o.className='gshow';o.setAttribute('aria-hidden','true');
+ o.innerHTML=`<div class="gin"><small>${battle?'Battle: '+FOES[battle.i].name:'Level '+(lv+1)}</small><h2>Your goal</h2><div class="glist">${keys.map(k=>`<div class="gone">${k=='score'?'<span class="gstar">★</span>':gicon(k)}<b>${(k=='score'?L.score:need[k]).toLocaleString()}</b><span>${what(k)}</span></div>`).join('')}</div><p class="gmv">in <b>${moves}</b> moves</p></div>`;
+ document.body.appendChild(o);bar.classList.add('gwait');const rb=B.getBoundingClientRect(),box=o.firstElementChild,hold=1750+350*Math.min(3,keys.length-1);
+ // in the middle of the board, however the page is laid out
+ box.style.left=rb.left+rb.width/2+'px';box.style.top=Math.max(box.offsetHeight/2+10,Math.min(innerHeight-box.offsetHeight/2-10,rb.top+rb.height*.46))+'px';
+ const parts=[...o.querySelectorAll('.gone')],gm=o.querySelector('.gmv');let timer=0,done=false;
+ if(!RM){box.animate([{transform:'translate(-50%,-50%) translateY(46vh) scale(.25)',opacity:0},{transform:'translate(-50%,-50%) translateY(-10px) scale(1.07)',opacity:1,offset:.75},{transform:'translate(-50%,-50%) scale(1)',opacity:1}],{duration:620,easing:'cubic-bezier(.2,.8,.3,1)'});
+  o.animate([{backgroundColor:'#06102a00'},{backgroundColor:'#06102a99'}],{duration:400,fill:'forwards'});sweep(.5,400,2200,.3);
+  parts.forEach((e,i)=>{e.animate([{transform:'scale(.6)',opacity:0},{transform:'scale(1.12)',opacity:1,offset:.6},{transform:'scale(1)',opacity:1}],{duration:420,delay:380+i*170,fill:'backwards',easing:'ease-out'});setTimeout(()=>{if(!done&&g===G0)tone([523,659,784,1046][i%4],.4,'triangle',.14)},430+i*170)})}
+ const finish=now=>{if(done)return;done=true;goalShow=null;clearTimeout(timer);
+  if(now||RM||g!==G0){o.remove();bar.classList.remove('gwait');return}
+  o.style.pointerEvents='none';o.animate([{backgroundColor:'#06102a99'},{backgroundColor:'#06102a00'}],{duration:420,fill:'forwards'});box.classList.add('going');
+  const fly=(e,to,i,last)=>{if(!to){e.style.opacity=0;return}const a=e.getBoundingClientRect(),b=to.getBoundingClientRect(),dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height/2-a.top-a.height/2,k=Math.max(.2,Math.min(1,b.height/a.height));
+   e.animate([{transform:'none',opacity:1},{transform:`translate(${dx*.35}px,${dy*.35-24}px) scale(${1-(1-k)*.3})`,offset:.4,opacity:1},{transform:`translate(${dx}px,${dy}px) scale(${k})`,opacity:.9}],{duration:560,delay:i*110,easing:'cubic-bezier(.5,0,.35,1)',fill:'both'}).onfinish=()=>{e.style.visibility='hidden';to.classList.add('gland');setTimeout(()=>to.classList.remove('gland'),700);const r=to.getBoundingClientRect();if(r.bottom>0&&g===G0){sparkle(r.left+r.width/2,r.top+r.height/2,7,'#ffe58a');kick();tone(880+i*130,.18,'sine',.1)}if(last){o.remove();bar.classList.remove('gwait')}}};
+  const now2=[...bar.querySelectorAll('.chip')].filter(c=>!c.classList.contains('strk')&&!c.classList.contains('mv')&&!c.classList.contains('hp')),all=[...parts.map((e,i)=>[e,now2[i]]),[gm,bar.querySelector('.chip.mv')]];all.forEach(([e,to],i)=>fly(e,to,i,i==all.length-1));setTimeout(()=>{o.remove();bar.classList.remove('gwait')},560+all.length*110+250)};
+ goalShow=finish;o.addEventListener('pointerdown',()=>finish(false));timer=setTimeout(()=>finish(false),RM?1800:620+hold);return RM?1800:620+hold+700}
 function start(n,rel=false,bt=null){
  closeVillage();stopMusic();battle=bt==null?null:{i:bt,lives:3,step:0};
  relaxed=rel;lv=rel?0:battle?Math.max(0,Math.min(199,unlocked-1)):n;over=false;busy=false;setSel(null);score=0;lostOnce=false;chain=0;
@@ -1707,12 +1744,12 @@ function start(n,rel=false,bt=null){
  if(catLvl){need.cat=catLvl;[...Array(N).keys()].filter(c=>exitR[c]>3).sort(()=>Math.random()-.5).slice(0,Math.min(2,catLvl)).forEach((c,j)=>{let r=j?0:Math.min(3,exitR[c]-3);while(hole[r][c])r++;const o=g[r][c];o.t=-4;o.s=7;o.lock=0;o.hp=0;paint(o)})}
  gift=[];if(plain){const gs=[[],[1],[1],[1,4],[1,4],[1,4]][Math.min(streak,5)],pool=tiles().filter(o=>o.t>=0&&!o.s&&!o.lock).sort(()=>Math.random()-.5);
   gs.forEach((k,i)=>{const o=pool[i];if(!o)return;if(k==3){o.t=-1;o.s=3}else o.s=k==1?(Math.random()<.5?1:2):4;paint(o);gift.push(o)})}
- wowPair=null;wowOn=plain&&lv==0&&!best[0]&&!fails[0];if(wowOn)setTimeout(()=>catSay('Welcome! Swap two charms to line up three the same.',6500),1200);
+ wowPair=null;wowOn=plain&&lv==0&&!best[0]&&!fails[0];if(wowOn)setTimeout(()=>catSay('Welcome! Swap two charms to line up three the same.',6500),3600);
  if(battle&&FOES[bt].kind=='relic'){[...Array(48).keys()].sort(()=>Math.random()-.5).slice(0,12).forEach(i=>{const o=g[i>>3][i&7];o.t=-3;o.s=6;o.lock=0;paint(o)});need.relic=12;battle.total=12}
  if(!findMove()||runs().length)shuffleSync();
- roll=0;hot=false;nudged=false;jarN=0;inGame=true;worldBehind(true);undoS=null;aim=null;B.classList.remove('aim');tip('');foeHud();hud();bhud();hideCard();idle();ub();dropIn();
+ roll=0;hot=false;nudged=false;jarN=0;inGame=true;worldBehind(true);undoS=null;aim=null;B.classList.remove('aim');tip('');foeHud();hud();bhud();hideCard();idle();ub();dropIn();const gT=goalIntro();
  playTune(battle?'battle':'calm');
- if(gift.length)setTimeout(()=>{callout('Win-streak gift!');const rb=B.getBoundingClientRect();gift.forEach(o=>{o.el.classList.add('born');burstAt(o.r,o.c,'#ffe58a',24,rb)})},350)}
+ if(gift.length)setTimeout(()=>{callout('Win-streak gift!');const rb=B.getBoundingClientRect();gift.forEach(o=>{o.el.classList.add('born');burstAt(o.r,o.c,'#ffe58a',24,rb)})},gT+300)}
 function chipsFor(L){let s='';if(L.col)for(const t in L.col)s+=`<span class="chip">${icon(+t)}<b>${L.col[t]}</b></span>`;
  if(L.urns)s+=`<span class="chip">${URNI}<b>${L.urns.length}</b> jars</span>`;else if(L.sand)s+=`<span class="chip">${SANDI}<b>${L.sand.reduce((a,b)=>a+b,0)}</b> sand</span>`;
  if(L.lock)s+=`<span class="chip">${LOCKI}<b>${L.lock.length}</b> wrapped</span>`;if(L.stone)s+=`<span class="chip">${STONEI}<b>${L.stone.length}</b> stones</span>`;
@@ -2043,7 +2080,7 @@ function renderJourney(){const props3=!!(window.Map3D&&Map3D.setProps&&window.TH
 let worldOn=false;
 function worldBehind(on){on=!!on&&inGame&&journeyOK()&&!!(Map3D.village&&Map3D.village.behind)&&JRN.hidden&&VIL.hidden&&!titleEl;
  if(on===worldOn){if(on)Map3D.village.set(vList());return}
- worldOn=on;const w=$('world'),v=$('jview');
+ if(!on&&goalShow)goalShow(true);worldOn=on;const w=$('world'),v=$('jview');
  try{if(on){Map3D.setOverlay([]);w.appendChild(v);w.hidden=false;Map3D.village.set(vList());Map3D.setBehind({busy:()=>busy||fxRun});Map3D.village.behind({still:RM})}
   else{Map3D.village.leaveNow();JRN.prepend(v);w.hidden=true;Map3D.setBehind(null)}}catch(e){console.warn('world',e)}
  document.documentElement.classList.toggle('world',on)}
