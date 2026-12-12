@@ -397,17 +397,69 @@ M3.walk=async function(from,to,o={}){if(!token.userData.anim)return M3.hop(from,
 M3.catTop=()=>{const v=token.position.clone();v.y+=9.5;v.project(cam);const r=opts.view.getBoundingClientRect();return[(v.x+1)/2*r.width,(1-v.y)/2*r.height]};
 M3.toScreen=function(i){const p=markerPos(i);p.y+=2.4;p.project(cam);const r=opts.view.getBoundingClientRect();return[r.left+(p.x+1)/2*r.width,r.top+(1-p.y)/2*r.height]};
 
+/* ---------- boats the player can pick up: lift one off the river, carry it, and let it drop back with a splash.
+   It never leaves the river: carried towards land, it stops at the bank. opts.onBoat('lift' | 'splash') is for the sounds ---------- */
+let held=null,drops=[],rings=[],ghost=null;const inRiver=(x,z)=>{const u=clamp(-z,UB[0]+6,UB[built+1]-6),w=riverW(u)/2-3;return[clamp(x,riverX(u)-w,riverX(u)+w),-u]},_bq=new T.Quaternion(),_be=new T.Euler(0,0,0,'YXZ'),_ray=new T.Raycaster(),_pl=new T.Plane(),_hit=new T.Vector3(),_one=new T.Vector3(1,1,1);
+const boatPut=(i,b)=>{if(b.mesh){b.mesh.position.set(b.x,b.y,b.z);b.mesh.rotation.set(b.rx||0,b.ry,b.rz||0,'YXZ');return}boats.m.setMatrixAt(i,_m.compose(_v.set(b.x,b.y,b.z),_bq.setFromEuler(_be.set(b.rx||0,b.ry,b.rz||0)),_one));boats.m.instanceMatrix.needsUpdate=true};
+const aim=(x,y,h)=>{const r=opts.view.getBoundingClientRect();_ray.setFromCamera(new T.Vector2((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2),cam);_pl.set(new T.Vector3(0,1,0),-h);return _ray.ray.intersectPlane(_pl,_hit)};
+/* the boatyard: boats laid up on trestles beside the village. A broken one is mended with three taps; a sound one can be
+   carried to the river and dropped in, and sails off with the others. Let go over land, and it goes back on its trestles */
+const yard=[];
+// plots: where the village's buildings stand, [[x, z], ...]; the yard keeps clear of them
+M3.buildYard=function(plots){const md=M3.models;if(yard.length||!VC||!md.boatDock||!md.boatWorn)return;
+ const free=[];for(let du=-84;du<=84;du+=3)for(const off of[6.2,7.4]){const u=VC.u+du,x=riverX(u)+VC.side*(riverW(u)/2+off),y=groundH(x,u);if(y<riverY(u)+1.2||Math.abs(groundH(x,u+4)-groundH(x,u-4))>1.6)continue;
+  const d=Math.min(...plots.map(([a,c])=>Math.hypot(a-x,c+u)));if(d>17.5)free.push({du,off,s:Math.abs(du)+off*2})}
+ free.sort((a,b)=>a.s-b.s);const take=[];for(const f of free)if(take.length<3&&take.every(q=>Math.abs(q.du-f.du)>17))take.push(f);
+ const mk=m=>{const o=new T.Mesh(m.geo,m.mats);o.userData.cs=true;o.castShadow=tier>0;o.receiveShadow=true;scene.add(o);return o};
+ take.forEach(({du,off},i)=>{const kind=['worn','dock','worn'][i],turn=[.3,-.22,.15][i],u=VC.u+du,x=riverX(u)+VC.side*(riverW(u)/2+off),y=groundH(x,u),ry=Math.atan2(riverX(u+1)-riverX(u),-1)+turn,c=mk(md.cradle),b={yard:true,hits:kind==='worn'?3:0,x,y:y+0.75,z:-u,ry,rx:0,rz:0,spot:[x,y+0.75,-u,ry]};
+  c.position.set(x,y,-u);c.rotation.y=ry;b.worn=mk(md.boatWorn);b.sound=mk(md.boatDock);b.mesh=kind==='worn'?b.worn:b.sound;b.worn.visible=kind==='worn';b.sound.visible=kind!=='worn';boatPut(0,b);yard.push(b)})};
+// where they are and what they need, so that the page can put a little sign over each
+M3.yard=()=>yard.filter(b=>!b.gone).map(b=>({pos:[b.spot[0],b.spot[1]+4.6,b.spot[2]],mend:b.hits}));
+function knock(b){b.hits--;b.shake=1;water(b.x,b.y+1,b.z,9,0,0xc99a5c);if(b.hits<=0){b.worn.visible=false;b.sound.visible=true;b.mesh=b.sound;water(b.x,b.y+1.4,b.z,26,0,0xffe08a);opts.onBoat&&opts.onBoat('mended')}else opts.onBoat&&opts.onBoat('knock');kick()}
+function boatUnder(x,y){const r=opts.view.getBoundingClientRect();let best=null,bd=1;const all=yard.filter(b=>!b.gone).concat(boats.slice(0,40));for(const b of all){if(b.x==null||b.st==='fall'||b.st==='back')continue;_pv.set(b.x,b.y+3,b.z);const far=_pv.distanceTo(cam.position);if(far>330)continue;_pv.project(cam);if(_pv.z>1)continue;
+  const size=Math.max(24,r.height*5.2/(far*2*Math.tan(cam.fov*Math.PI/360))),d=Math.hypot(r.left+(_pv.x+1)/2*r.width-x,(r.top+(1-_pv.y)/2*r.height-y)*0.85)/size;if(d<bd){bd=d;best=b}}return best}
+// take hold of the boat at a point of the screen, if there is one; from then on it follows that finger or the mouse
+M3.grab=function(x,y,id){if(held||!boats.m||hopping)return false;const b=boatUnder(x,y);if(!b)return false;if(b.yard&&b.hits>0){knock(b);return true}held={b,id,px:x,py:y};b.st='held';b.vx=b.vz=0;if(!b.yard)water(b.x,riverY(-b.z),b.z,12,0.6);opts.onBoat&&opts.onBoat('lift');M3.nudge();kick();return true};
+M3.holding=()=>!!held;
+function letGo(){if(!held)return;const b=held.b;held=null;if(ghost)ghost.visible=false;const c=inRiver(b.x,b.z);if(b.yard&&Math.hypot(c[0]-b.x,c[1]-b.z)>2){b.st='back';b.k=0;b.from=[b.x,b.y,b.z,b.ry]}else{b.x=c[0];b.z=c[1];b.st='fall';b.vy=0}kick()}
+function boatMove(b,i,dt,t){
+ if(b.st==='held'){const h=riverY(-b.z)+6.5,p=aim(held.px,held.py,h+2.5);if(p){const k=1-Math.pow(0.0005,dt),ox=b.x,oz=b.z,far=Math.hypot(p.x-cam.position.x,p.z-cam.position.z);if(far<420){const[tx,tz]=b.yard?[p.x,p.z]:inRiver(p.x,p.z);b.x+=(tx-b.x)*k;b.z+=(tz-b.z)*k;if(!b.yard){const c=inRiver(b.x,b.z);b.x=c[0];b.z=c[1]}}
+   b.vx+=((b.x-ox)/dt-b.vx)*Math.min(1,dt*9);b.vz+=((b.z-oz)/dt-b.vz)*Math.min(1,dt*9)}
+  const w=inRiver(b.x,b.z),dry=Math.hypot(w[0]-b.x,w[1]-b.z)>2;b.y+=((dry?Math.max(h,groundH(b.x,-b.z)+5.5):h)-b.y)*Math.min(1,dt*7);
+  // it swings behind the hand, and rocks a little as it hangs
+  const c=Math.cos(b.ry),s=Math.sin(b.ry),side=b.vx*c-b.vz*s,fwd=b.vx*s+b.vz*c;b.rz=clamp(side*0.014,-0.55,0.55)+Math.sin(t*3.1)*0.05;b.rx=clamp(-fwd*0.012,-0.5,0.5)+Math.sin(t*2.3+1)*0.04;
+  if(!b.yard&&Math.random()<dt*9)water(b.x+(Math.random()-0.5)*3,b.y,b.z+(Math.random()-0.5)*5,1,0);
+  if(!ghost){ghost=new T.Mesh(new T.RingGeometry(0.72,1,40).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xbfefff,transparent:true,opacity:0.6,depthWrite:false,toneMapped:false}));ghost.renderOrder=5;scene.add(ghost)}
+  ghost.visible=!dry;ghost.position.set(b.x,riverY(-b.z)+0.3,b.z);ghost.scale.setScalar(3.6+Math.sin(t*5)*0.25);boatPut(i,b);M3.nudge();return}
+ if(b.st==='fall'){const y0=riverY(-b.z)+0.1;b.vy-=42*dt;b.y+=b.vy*dt;b.rz*=1-Math.min(1,dt*5);b.rx*=1-Math.min(1,dt*5);M3.nudge();if(b.y<=y0){land(b,y0);if(b.gone)return}boatPut(i,b);return}
+ if(b.st==='back'){b.k=Math.min(1,b.k+dt/0.8);const k=b.k,e=k*k*(3-2*k),q=b.spot[3]-b.from[3];b.x=lerp(b.from[0],b.spot[0],e);b.z=lerp(b.from[2],b.spot[2],e);b.y=lerp(b.from[1],b.spot[1],k*k)+Math.sin(Math.PI*k)*3;b.rx*=0.9;b.rz*=0.9;if(k>=1){b.st='';b.rx=b.rz=0;b.shake=0.6;b.x=b.spot[0];b.y=b.spot[1];b.z=b.spot[2];opts.onBoat&&opts.onBoat('knock')}boatPut(i,b);M3.nudge()}}
+function yardMove(dt,t){for(const b of yard){if(b.gone)continue;if(b.st){boatMove(b,0,dt,t);continue}if(b.shake>0){b.shake=Math.max(0,b.shake-dt*2.2);b.rz=Math.sin(t*38)*b.shake*0.09;b.y=b.spot[1]+Math.abs(Math.sin(t*19))*b.shake*0.12;boatPut(0,b);M3.nudge()}}}
+function land(b,y0){const u=-b.z;
+ if(b.yard){// launched: from now on it is a boat like the others, sail up and a man at the oar
+  b.gone=true;b.sound.visible=b.worn.visible=false;const n={u,ph:Math.random()*6,sp:(Math.random()<0.5?-1:1)*2.2,ry:b.ry,home:u};if(boats.length<40)boats.push(n);else boats[39]=n;boats.m.count=Math.min(40,boats.length);n.x=b.x;n.z=b.z;b.y=y0;water(b.x,y0+2,b.z,20,0,0xffe08a);land(n,y0);opts.onBoat&&opts.onBoat('launched');return}
+ b.y=y0;b.st='';b.u=u;if(b.home!=null)b.home=u;b.off=clamp(b.x-riverX(u),-riverW(u)/2+2,riverW(u)/2-2);b.dunk=1;water(b.x,y0,b.z,46,1);opts.onBoat&&opts.onBoat('splash')}
+// drops thrown up from a point on the water, and rings that spread from it
+function water(x,y,z,n,ring,col){if(!drops.length){const tx=KIT.canvasTex(32,32,(c,w)=>{const g=c.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);g.addColorStop(0,'#fff');g.addColorStop(.5,'rgba(220,244,255,.9)');g.addColorStop(1,'rgba(190,230,255,0)');c.fillStyle=g;c.fillRect(0,0,w,w)});
+   for(let i=0;i<70;i++){const s=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,depthWrite:false,toneMapped:false}));s.visible=false;scene.add(s);drops.push({s,l:0})}
+   const rt=KIT.canvasTex(128,128,(c,w)=>{const g=c.createRadialGradient(w/2,w/2,w*.3,w/2,w/2,w/2);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.62,'rgba(255,255,255,.95)');g.addColorStop(.8,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,w)});
+   for(let i=0;i<6;i++){const m=new T.Mesh(new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:rt,transparent:true,depthWrite:false,toneMapped:false}));m.visible=false;scene.add(m);rings.push({m,l:0})}}
+ for(let i=0;i<n;i++){const d=drops.find(q=>q.l<=0);if(!d)break;const a=Math.random()*6.283,big=n>20,r=big?1.4+Math.random()*1.6:Math.random(),v=big?3+Math.random()*7:Math.random()*2;d.s.position.set(x+Math.cos(a)*r,y+0.2,z+Math.sin(a)*r*1.5);d.vx=Math.cos(a)*v;d.vz=Math.sin(a)*v;d.vy=big?7+Math.random()*11:n>1?3+Math.random()*4:0;d.l=d.max=n>1?1.3:0.9;d.k=big?0.35+Math.random()*0.75:0.3+Math.random()*0.25;d.f=y-0.1;d.s.material.color.setHex(col||0xffffff);d.s.visible=true}
+ if(ring)for(let i=0;i<(ring>0.9?3:1);i++){const q=rings.find(q=>q.l<=0);if(!q)break;q.l=q.max=1.5+i*0.3;q.w=i*0.16;q.k=(5+i*2.5)*ring;q.m.position.set(x,y+0.14+i*0.02,z);q.m.visible=false}}
+function waterMove(dt){for(const d of drops){if(d.l<=0)continue;d.l-=dt;d.vy-=26*dt;const p=d.s.position;p.x+=d.vx*dt;p.y+=d.vy*dt;p.z+=d.vz*dt;if(d.l<=0||(d.vy<0&&p.y<d.f&&d.max>1)){d.l=0;d.s.visible=false;continue}d.s.scale.setScalar(d.k);d.s.material.opacity=Math.min(1,d.l*3)}
+ for(const q of rings){if(q.l<=0)continue;if(q.w>0){q.w-=dt;continue}q.l-=dt;const k=1-q.l/q.max;q.m.visible=q.l>0;q.m.scale.setScalar(1.5+q.k*(1-(1-k)*(1-k)));q.m.material.opacity=Math.max(0,(1-k)*0.8)}}
+
 /* ---------- touch, mouse and keys ---------- */
 let dragged=false;M3.dragged=()=>dragged;
 function input(){const v=opts.view,pts=new Map();let last=null,vel=0,velx=0,glide=0,moved=0,pinch=0;
- v.addEventListener('pointerdown',e=>{if(e.target.closest('.vtop,.vbar,.vzoom,.vrace'))return;cancelAnimationFrame(glide);cancelAnimationFrame(flying);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});last={x:e.clientX,y:e.clientY,t:performance.now()};moved=0;vel=0;velx=0;
+ v.addEventListener('pointerdown',e=>{if(e.target.closest('.vtop,.vbar,.vzoom,.vrace'))return;if(!pts.size&&!e.button&&!e.target.closest('button')&&M3.grab(e.clientX,e.clientY,e.pointerId)){v.style.cursor='grabbing';return}cancelAnimationFrame(glide);cancelAnimationFrame(flying);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});last={x:e.clientX,y:e.clientY,t:performance.now()};moved=0;vel=0;velx=0;
   if(pts.size==2){const[a,b]=[...pts.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
- addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!opts.active())return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ addEventListener('pointermove',e=>{if(held&&e.pointerId===held.id){held.px=e.clientX;held.py=e.clientY;if(M3.vin)M3.vin.drag(0,0);kick();return}if(!pts.has(e.pointerId)||!opts.active())return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pts.size==2){const[a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch){if(M3.vin)M3.vin.zoom(d/pinch);else M3.zoomBy(d/pinch)}pinch=d;moved=99;return}
   const dx=e.clientX-last.x,dy=e.clientY-last.y,t=performance.now();moved+=Math.abs(dx)+Math.abs(dy);
   if(moved>8&&M3.vin){M3.vin.drag(dx,dy);last={x:e.clientX,y:e.clientY,t};return}
   if(moved>8){const k=9/H*zoom;cs=clamp(cs+dy*k,0,csMax);lat=clamp(lat-dx/W*1.2,-1,1);const dt=Math.max(8,t-last.t);vel=dy*k/dt;velx=-dx/W*1.2/dt;kick()}last={x:e.clientX,y:e.clientY,t}});
- const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);pinch=0;if(M3.vin&&moved<=8&&e.target===opts.canvas&&M3.vin.tap)M3.vin.tap(e.clientX,e.clientY);if(M3.vin){if(moved>8){dragged=true;setTimeout(()=>dragged=false,60)}return}if(moved>8){dragged=true;setTimeout(()=>dragged=false,60)}
+ addEventListener('touchmove',e=>{if(held)e.preventDefault()},{passive:false});
+ const up=e=>{if(held&&e.pointerId===held.id){v.style.cursor='';dragged=true;setTimeout(()=>dragged=false,60);letGo();return}if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);pinch=0;if(M3.vin&&moved<=8&&e.target===opts.canvas&&M3.vin.tap)M3.vin.tap(e.clientX,e.clientY);if(M3.vin){if(moved>8){dragged=true;setTimeout(()=>dragged=false,60)}return}if(moved>8){dragged=true;setTimeout(()=>dragged=false,60)}
   if(pts.size==0&&moved>8&&Math.abs(vel)>0.0008){let v1=vel*16,vx=velx*16;const f=()=>{v1*=0.93;vx*=0.9;cs=clamp(cs+v1,0,csMax);lat=clamp(lat+vx,-1,1);kick();if(Math.abs(v1)>0.002)glide=requestAnimationFrame(f)};glide=requestAnimationFrame(f)}};
  addEventListener('pointerup',up);addEventListener('pointercancel',up);
  v.addEventListener('click',e=>{if(dragged){e.stopPropagation();e.preventDefault()}},true);
@@ -435,8 +487,13 @@ function frame(now){raf=0;if(document.hidden||!opts.active()){lastT=0;if(!docume
  const tp=_t;
  for(const c of clouds){const d=c.userData;d.x+=d.sp*dt;if(d.x>260)d.x=-260;let u=-tp.z+d.du;c.position.set(tp.x+d.x,pathY(-tp.z)+d.h,-u);}
  birds.forEach((b,i)=>{const a=t*b.sp+b.ph;put(birds.m,i,tp.x+b.o+Math.cos(a)*b.r,tp.y+b.h,tp.z-30+Math.sin(a)*b.r,-a,1,[0.6+0.4*Math.abs(Math.sin(t*9+i)),1,1])});
- boats.forEach((b,i)=>{if(i>=40)return;b.u+=b.sp*dt;if(b.u>UB[built+1])b.u=UB[0];if(b.u<UB[0])b.u=UB[built+1];const x=riverX(b.u)+b.off,dx=riverX(b.u+1)-riverX(b.u);
-  put(boats.m,i,x,riverY(b.u)+0.1+Math.sin(t*1.5+b.ph)*0.15,-b.u,Math.atan2(dx,-1)+(b.sp<0?Math.PI:0))});
+ waterMove(dt);yardMove(dt,t);
+ boats.forEach((b,i)=>{if(i>=40)return;if(b.st){boatMove(b,i,dt,t);return}
+  // three of them belong to the village: they sail up and down past it, so there is always one to pick up
+  if(VC&&i<3&&b.home==null){b.home=VC.u+[-30,8,42][i];b.u=b.home;b.off=[-0.22,0.2,0][i]*riverW(b.u)}if(b.home!=null&&Math.abs(b.u-b.home)>38)b.sp=Math.abs(b.sp)*(b.u>b.home?-1:1);
+  b.u+=b.sp*dt;if(b.u>UB[built+1])b.u=UB[0];if(b.u<UB[0])b.u=UB[built+1];const x=riverX(b.u)+b.off,dx=riverX(b.u+1)-riverX(b.u);
+  // after a splash it bobs and rocks for a while
+  const k=b.dunk||0;if(k)b.dunk=Math.max(0,k-dt*0.45);b.x=x;b.z=-b.u;b.y=riverY(b.u)+0.1+Math.sin(t*1.5+b.ph)*0.15-Math.abs(Math.sin(t*6))*k*k*0.9;{const a=Math.atan2(dx,-1)+(b.sp<0?Math.PI:0);if(b.ry==null)b.ry=a;const q=a-b.ry;b.ry+=Math.atan2(Math.sin(q),Math.cos(q))*Math.min(1,dt*1.1)}b.rz=Math.sin(t*5.2)*k*0.3;b.rx=Math.sin(t*6.1+1)*k*0.16;boatPut(i,b)});
  // twinkles over finished markers near the view
  for(const s of sparks){if(s.visible){s.userData.l-=dt;const k=Math.sin(Math.PI*clamp(s.userData.l/0.7,0,1))*3;s.scale.set(k,k,1);if(s.userData.l<=0)s.visible=false}
   else if(Math.random()<dt*1.5){const i=Math.round(cs+2+(Math.random()-0.5)*14);if(i>=0&&i<unlocked-1&&best[i]){const p=markerPos(i);s.position.set(p.x+(Math.random()-0.5)*2,p.y+3+Math.random(),p.z);s.userData.l=0.7;s.visible=true}}}

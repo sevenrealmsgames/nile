@@ -129,7 +129,7 @@ const THEME_MAP={
    lamp:k.merge([P(new T.CylinderGeometry(0.08,0.12,3,5),0,[0,1.5,0]),P(new T.SphereGeometry(0.32,8,6),1,[0,3.2,0])],[mat.wood,mat.lamp]),
    // a felucca under sail: a curved planked hull with a painted band and an eye on the bow, a raked mast, a long yard with a
    // full striped sail, a steersman at the oar, cargo, ropes, and a wake behind (the bow points to +z)
-   boat:(()=>{const geoOf=(nu,nv,fn)=>{const p=[],u=[],ix=[];for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){p.push(...fn(i/nu,j/nv));u.push(i/nu,j/nv);if(i<nu&&j<nv){const a=i*(nv+1)+j,b=a+nv+1;ix.push(a,a+1,b,b,a+1,b+1)}}
+   ...(()=>{const boatOf=mode=>{const geoOf=(nu,nv,fn)=>{const p=[],u=[],ix=[];for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){p.push(...fn(i/nu,j/nv));u.push(i/nu,j/nv);if(i<nu&&j<nv){const a=i*(nv+1)+j,b=a+nv+1;ix.push(a,a+1,b,b,a+1,b+1)}}
      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();return g};
     const Z=u=>-3.9+u*8,wide=u=>1.25*Math.pow(Math.sin(Math.PI*clampU(u)),.62),rim=u=>.95+Math.pow(Math.abs(u-.46)*2,2.6)*(u>.46?1.5:.75);function clampU(u){return .035+u*.955}
     const hull=(a,b,out=0)=>geoOf(18,8,(u,v)=>{const th=(v-.5)*Math.PI,lo=-.3+Math.pow(Math.abs(u-.5)*2,3)*.55,hi=rim(u),y=lo+(hi-lo)*(1-Math.cos(th)),yy=lo+(hi-lo)*(a+(b-a)*(1-Math.cos(th)));void y;return[Math.sin(th)*(wide(u)+out),yy,Z(u)]});
@@ -151,8 +151,15 @@ const THEME_MAP={
      // posts that close the bow and the stern, each with a gilded knob
      rod([0,-.2,3.95],[0,2.75,4.2],.17,0,.13),P(new T.SphereGeometry(.2,10,8),6,[0,2.85,4.22]),rod([0,-.1,-3.8],[0,1.95,-4.05],.15,0,.1),P(new T.SphereGeometry(.15,10,8),6,[0,2.02,-4.07]),
      ...[-2.2,-.9,1.9].map(z=>P(box(2*wide((z+3.9)/8)*.94,.1,.34),0,[0,.98,z])),
-     rod([0,.5,.9],[0,6.4,1.5],.11,0,.07),rod([0,1.55,3.75],[0,8.95,-1.75],.085,0,.04),P(cl(sail),1),
+     rod([0,.5,.9],[0,6.4,1.5],.11,0,.07),...(mode=='sail'?[rod([0,1.55,3.75],[0,8.95,-1.75],.085,0,.04),P(cl(sail),1)]
+      // laid up: the yard is down along the deck with the sail rolled round it and tied
+      :[rod([.15,1.5,3.6],[.15,2.5,-3.6],.08,0,.05),rod([.15,1.68,3],[.15,2.6,-3.1],mode=='worn'?.17:.24,4,.2),...[-2,-.8,.5,1.8].map(z=>P(new T.TorusGeometry(.24,.035,6,12),3,[.15,2.13-z*.13,z]))]),
      rod([.75,1.75,-2.7],[0,1.25,-3.3],.022,3),rod([0,6.3,1.5],[1.05,1,-.4],.02,3),rod([0,6.3,1.5],[-1.05,1,-.4],.02,3),rod([0,6.3,1.5],[0,1.9,3.95],.02,3),
+     ...(mode!='sail'?(mode=='dock'?[]:[
+      // in need of mending: holes in the side, boards nailed over the worst, a split post and loose planks
+      ...[[1,.35,.9],[1,.2,-1.6],[-1,.4,-.4],[-1,.25,1.9]].map(([s,y,z])=>P(new T.SphereGeometry(.34,9,7),3,[s*(1.02-Math.abs(z)*.1),y,z],[0,0,0],[.35,.6,1.15])),
+      ...[[1,.55,.2,.35],[1,.5,-.9,-.5],[-1,.5,.9,-.3],[-1,.55,-1.5,.4]].map(([s,y,z,r])=>P(box(.1,.26,1.5),8,[s*(1.17-Math.abs(z)*.1),y,z],[r,0,0])),
+      P(box(.3,.08,1.7),8,[-.5,1.12,1.2],[.1,.5,.2]),rod([.4,1.2,-1],[1.3,1.9,.3],.05,0)]):[
      // the steering oar, and the man who holds it
      rod([.5,1.9,-2.7],[.85,-.25,-4.5],.05,0),P(box(.07,.75,.42),0,[.82,-.02,-4.3],[-.6,0,0]),
      P(new T.CylinderGeometry(.16,.36,1.15,10),4,[.1,1.45,-2.95]),P(new T.SphereGeometry(.2,12,10),8,[.1,2.22,-2.92]),P(new T.SphereGeometry(.22,12,8),4,[.1,2.34,-2.95],[-.15,0,0],[1,.62,1]),rod([.2,1.9,-2.9],[.5,1.85,-2.65],.06,8),rod([0,1.9,-2.9],[.42,1.7,-2.55],.06,8),
@@ -160,8 +167,11 @@ const THEME_MAP={
      // cargo: jars, a bale and a basket of fruit
      ...jar(-.45,.66,.1),...jar(.05,.66,-.15,1.1),...jar(-.25,.66,-.6,.9),P(box(.8,.5,.7),4,[.4,.95,-1.45],[0,.2,0]),P(box(.84,.07,.2),5,[.4,1.14,-1.45],[0,.2,0]),
      P(new T.CylinderGeometry(.36,.27,.34,12),7,[.35,.85,2.5]),...[0,1,2,3,4].map(i=>P(new T.SphereGeometry(.12,8,6),9,[.35+Math.cos(i*1.26)*.17,1.07,2.5+Math.sin(i*1.26)*.17])),
-     P(box(.5,.3,.03),9,[0,9.05,-2.05],[0,Math.PI/2,0]),P(wake,2,[0,.16,-6.6])],
-     [plank,cloth,spray,mat.dark,robe,paint,stripe,M(0xb8683a,{roughness:.85}),skin,mat.red]);function cl(g){return g}})(),
+     P(box(.5,.3,.03),9,[0,9.05,-2.05],[0,Math.PI/2,0]),P(wake,2,[0,.16,-6.6])])],
+     [mode=='worn'?M(0xa39a8c,{map:plankTex,side:T.DoubleSide,roughness:1}):plank,cloth,spray,mat.dark,robe,mode=='worn'?M(0x6f8a93,{roughness:.95,side:T.DoubleSide}):paint,mode=='worn'?M(0x9a8a58,{roughness:.9,side:T.DoubleSide}):stripe,M(0xb8683a,{roughness:.85}),mode=='worn'?M(0xd2a063,{roughness:.9}):skin,mat.red]);function cl(g){return g}};
+    return{boat:boatOf('sail'),boatDock:boatOf('dock'),boatWorn:boatOf('worn')}})(),
+   // trestles that hold a boat up on land
+   cradle:k.merge([...[-1.9,1.7].flatMap(z=>[P(box(3.4,.22,.3),0,[0,.18,z]),P(box(.2,1.5,.26),0,[-1.25,.8,z],[0,0,.32]),P(box(.2,1.5,.26),0,[1.25,.8,z],[0,0,-.32])]),P(box(.16,.16,4.4),0,[0,.34,-.1]),...[[2.6,.2,1.2,.3],[2.9,.2,.6,.1],[2.75,.42,.9,.22]].map(([x,y,z,r])=>P(box(.3,.18,2.6),1,[x,y,z],[0,r,0])),P(new T.CylinderGeometry(.35,.28,.6,10),1,[-2.7,.3,1.4])],[mat.wood,mat.trunk]),
    // the gate at the end of each chapter: two leaning towers and a lintel, painted bands, gold on top
    gate:k.merge([...[-1,1].flatMap(s=>[P(new T.CylinderGeometry(2.6,3.6,11,4,1),0,[s*7.5,5.5,0],[0,Math.PI/4,0],[1,1,0.55]),P(box(5.4,0.8,3),2,[s*7.5,8.6,0]),P(box(5.6,0.6,3.2),3,[s*7.5,7.6,0])]),
     P(box(11,1.6,2.4),0,[0,9.8,0]),P(box(11.4,0.5,2.6),1,[0,10.8,0]),P(new T.SphereGeometry(1,16,10),1,[0,9.9,1.25],[0,0,0],[1.2,0.8,0.3])],[mat.stone,mat.gold,mat.blue,mat.red]),

@@ -92,6 +92,7 @@ function setClip(b){b.g.updateMatrixWorld();b.plane.constant=b.g.position.y+0.6+
 V.set=function(L,riseId){setup();list=L;for(const it of L){const b=blds[it.id];if(!b)continue;ensureModel(b,it.style);
   if(it.style==='dock')b.g.rotation.y=Math.atan2(-side,0);
   if(it.id===riseId&&it.stage>0)show(b,it.stage-1,it.open);else show(b,it.stage,it.open);b.stage=it.stage}
+ if(M3.buildYard)M3.buildYard(blds.filter(Boolean).map(b=>[b.w.x,b.w.z]));
  V._total=L.reduce((a,it)=>a+(it.open?it.stage:0),0);crowd();C.kick()};
 // how many villagers: more as the city grows, fewer on slow devices
 function crowd(){if(LIFE)LIFE.setBuildings(blds);if(!VGI)return;const cap=window.Quality3D?Quality3D.f().people:96,n=Math.min(cap,14+(V._total||0)*3);VGI.setBuildings(blds,n)}

@@ -780,7 +780,7 @@ html .play .boost .bgrid .bb.ready{animation-delay:var(--pd,0s)!important}html .
 @media(min-width:901px){#gbar{gap:2px 12px}#gbar .gl{font-size:19px;margin:0;white-space:nowrap}#gbar .chip{font-size:16px;gap:4px;white-space:nowrap}#gbar .chip b{font-size:28px}#gbar .chip svg{width:30px;height:30px}header{padding-top:10px;padding-bottom:0}main{padding-top:4px}.play{gap:4px}.gl3d .frame{padding:calc(min(78vw,calc(100vh - 306px),600px)/11)}.gl3d #board{width:min(78vw,calc(100vh - 306px),600px)}}
 @media(prefers-reduced-motion:reduce){html .play .boost .bgrid .bb.ready,html .play .boost .bgrid .bb.ready::before{animation:none!important}}
 </style>
-<style>.catbang{position:absolute;z-index:6;pointer-events:none;font:900 64px/1 system-ui,sans-serif;color:#fff;-webkit-text-stroke:3px #b8301c;text-shadow:0 4px 0 #7a1408,0 8px 14px #0008;transform:translate(-50%,-100%);animation:cbang .65s cubic-bezier(.2,1.6,.4,1) both}@keyframes cbang{0%{transform:translate(-50%,-60%) scale(.2)}30%{transform:translate(-50%,-115%) scale(1.15) rotate(6deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-130%) scale(1)}}#journey.strolling :is(.vtop,.vbar,.vzoom,.vrace){visibility:hidden}#journey.strolling .jo:has(.jfoe,.basket,.statue,.jsign,.b3){opacity:0}#journey .jo{transition:opacity .4s}</style>
+<style>.blab{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;pointer-events:none;padding:4px 12px;border-radius:14px;background:#fff7dff2;color:#3a2408;border:2px solid #e9b949;font:700 15px "Atkinson Hyperlegible",system-ui,sans-serif;box-shadow:0 3px 8px #0007}</style>\n<style>.catbang{position:absolute;z-index:6;pointer-events:none;font:900 64px/1 system-ui,sans-serif;color:#fff;-webkit-text-stroke:3px #b8301c;text-shadow:0 4px 0 #7a1408,0 8px 14px #0008;transform:translate(-50%,-100%);animation:cbang .65s cubic-bezier(.2,1.6,.4,1) both}@keyframes cbang{0%{transform:translate(-50%,-60%) scale(.2)}30%{transform:translate(-50%,-115%) scale(1.15) rotate(6deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-130%) scale(1)}}#journey.strolling :is(.vtop,.vbar,.vzoom,.vrace){visibility:hidden}#journey.strolling .jo:has(.jfoe,.basket,.statue,.jsign,.b3){opacity:0}#journey .jo{transition:opacity .4s}</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1968,7 +1968,7 @@ async function hopTo(from,to){const e=$('vav');if(!e)return;const path=[];for(le
  const nd=$('vn'+to);if(nd){nd.classList.add('fresh');const r=nd.getBoundingClientRect();sparkle(r.left+r.width/2,r.top+r.height/2,12,'#ffe58a');dust(r.left+r.width/2,r.top,16)}SFX.unlock()}
 /* ---------- the 3D journey map: the main map when the device can draw it ---------- */
 const JRN=$('journey');let jOK=null;
-function journeyOK(){if(jOK===null)jOK=!!(window.Map3D&&Map3D.init&&!/[?&]flat\b/.test(location.search)&&Map3D.init({view:$('jview'),canvas:$('jcanvas'),overlay:$('jover'),active:()=>!JRN.hidden||worldOn,keys:()=>ov.hidden,onArea:jBanner}));return jOK}
+function journeyOK(){if(jOK===null)jOK=!!(window.Map3D&&Map3D.init&&!/[?&]flat\b/.test(location.search)&&Map3D.init({view:$('jview'),canvas:$('jcanvas'),overlay:$('jover'),active:()=>!JRN.hidden||worldOn,onBoat:w=>{if(w=='knock'||w=='mended'){tone(190,.09,'triangle',.3,0,120);tone(620,.06,'sine',.12);tone(170,.09,'triangle',.22,.13,110);if(w=='mended')SFX.chime()}else if(w=='launched')SFX.unlock();if(/mended|launched/.test(w)){if(inVillage3D()&&!worldOn)vOverlay();return}if(w=='knock')return;if(w=='lift'){tone(330,.16,'sine',.12,0,620);sweep(.28,700,2200,.25)}else{sweep(.5,2400,320,.75);noise(.6,1500,.8);tone(150,.3,'sine',.3,0,70);[620,480,760,560].forEach((f,i)=>tone(f,.11,'sine',.07,.12+i*.075,f*1.7))}},keys:()=>ov.hidden,onArea:jBanner}));return jOK}
 function jBanner(a){if(inVillage3D())return;mapCh=a;const b=$('jban');b.innerHTML=`<small>${Map3D.regionName(a)} · ${Map3D.regionTime(a)}</small><b>${CH[a]}</b><span>Levels ${a*25+1} to ${a*25+25}${a*25<unlocked?'':' · not reached yet'}</span>`;
  b.classList.remove('swap');void b.offsetWidth;b.classList.add('swap')}
 function renderJourney(){const props3=!!(window.Map3D&&Map3D.setProps&&window.THEME_MAP&&THEME_MAP.props),pl=[];const fr=frontArea(),n=Math.min(unlocked,200),last=Math.min(199,(fr+2)*25-1),items=[];
@@ -2004,7 +2004,7 @@ function worldBehind(on){on=!!on&&inGame&&journeyOK()&&!!(Map3D.village&&Map3D.v
  document.documentElement.classList.toggle('world',on)}
 // turning it: any part of the page that is not for playing
 {let d=null;const no='.frame,.panel,.boost button,button,a,input,#ov,#title,#journey,#village,.catpal,#foe';
- addEventListener('pointerdown',e=>{if(!worldOn||e.button||!ov.hidden||(e.target.closest&&e.target.closest(no)))return;d={id:e.pointerId,x:e.clientX,y:e.clientY}});
+ addEventListener('pointerdown',e=>{if(!worldOn||e.button||!ov.hidden||(e.target.closest&&e.target.closest(no)))return;if(Map3D.grab(e.clientX,e.clientY,e.pointerId))return;d={id:e.pointerId,x:e.clientX,y:e.clientY}});
  addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id||!worldOn||!Map3D.vin)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;document.body.classList.add('turning');Map3D.nudge();Map3D.vin.drag(dx,e.pointerType=='mouse'?dy:0)});
  const up=()=>{d=null;document.body.classList.remove('turning')};addEventListener('pointerup',up);addEventListener('pointercancel',up)}
 function journey(ch){worldBehind(false);hideCard();VIL.hidden=true;const opening=JRN.hidden,fromVillage=inVillage3D();if(opening&&Map3D.village)Map3D.village.leaveNow();else if(fromVillage)Map3D.village.exit().then(()=>jBanner(Map3D.areaInView()));JRN.hidden=false;document.body.style.overflow='hidden';if(opening||!musT)playTune('village');
@@ -2026,12 +2026,12 @@ function refreshMap(){if(!JRN.hidden){if(inVillage3D())village3D(mapCh);else ren
 /* ---------- the 3D village: a real place beside the river that the player rebuilds ---------- */
 const inVillage3D=()=>!!(jOK&&Map3D.village&&Map3D.village.active);
 const vList=()=>BLD.map((b,i)=>({id:i,style:b.s,stage:bld[i]||0,open:Math.floor(i/3)*25<unlocked}));
-function vOverlay(){Map3D.setOverlay(BLD.map((b,i)=>{const st=bld[i]||0,ch=Math.floor(i/3),open=ch*25<unlocked,can=open&&st<3&&coins>=bcost(i);
- return{pos:Map3D.village.plotTop(i),html:open?`<button class="vlab${can?' can':''}" data-go="bld" data-n="${i}" aria-label="${b.n}, stage ${st} of 3${can?', ready to restore':''}">${can?'<b>!</b>':''}${b.n} <i>${'★'.repeat(st)}${'☆'.repeat(3-st)}</i></button>`:`<div class="vlab lock">${b.n}<small>Opens in ${CH[ch]}</small></div>`}}))}
+function vOverlay(){Map3D.setOverlay((Map3D.yard?Map3D.yard().map(b=>({pos:b.pos,html:`<div class="blab">${b.mend?'🔨 Tap to mend':'⛵ Put me in the river'}</div>`})):[]).concat(BLD.map((b,i)=>{const st=bld[i]||0,ch=Math.floor(i/3),open=ch*25<unlocked,can=open&&st<3&&coins>=bcost(i);
+ return{pos:Map3D.village.plotTop(i),html:open?`<button class="vlab${can?' can':''}" data-go="bld" data-n="${i}" aria-label="${b.n}, stage ${st} of 3${can?', ready to restore':''}">${can?'<b>!</b>':''}${b.n} <i>${'★'.repeat(st)}${'☆'.repeat(3-st)}</i></button>`:`<div class="vlab lock">${b.n}<small>Opens in ${CH[ch]}</small></div>`}})))}
 function village3D(ch,riseId){worldBehind(false);hideCard();VIL.hidden=true;const opening=JRN.hidden;JRN.hidden=false;document.body.style.overflow='hidden';if(opening||!musT)playTune('village');
  if(opening)renderJourney();
  Map3D.village.set(vList(),riseId);vOverlay();
- const b=$('jban');b.innerHTML=`<small>Your village · by the river</small><b>${THEME_VILLAGE.name}</b><span>City ${cityPct()}% restored · drag to look around</span>`;
+ const b=$('jban');b.innerHTML=`<small>Your village · by the river</small><b>${THEME_VILLAGE.name}</b><span>City ${cityPct()}% restored · drag to look around, or pick up a boat</span>`;
  $('jstats').innerHTML=`<span>${COINI}<b>${coins.toLocaleString()}</b></span><span>★ <b>${totalStars()}</b></span><span>City <b>${cityPct()}%</b></span>`;$('jrace').innerHTML='';
  $('jbar').innerHTML=`<button class="main" data-go="jmap">◀ Back to the journey</button><button data-go="pick" data-n="${Math.min(unlocked,200)-1}">▶ Play level ${Math.min(unlocked,200)}</button>${inGame&&!over?'<button data-go="game">Back to my game</button>':''}`;
  sndTxt();if(!Map3D.village.active)Map3D.village.enter({focus:riseId,onBuilding:id=>{pendingChests=[];bcard(id)}})}
