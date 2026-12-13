@@ -816,6 +816,18 @@ html .play .boost .bgrid .bb.ready{animation-delay:var(--pd,0s)!important}html .
 #gbar.gwait .chip:not(.strk){opacity:0}#gbar .chip{transition:opacity .2s}#gbar .chip.gland{opacity:1!important;animation:gland .6s cubic-bezier(.3,1.6,.5,1)!important}@keyframes gland{0%{transform:scale(1)}35%{transform:scale(1.4)}100%{transform:scale(1)}}
 @media(max-height:640px){.gone{padding:4px 20px 4px 12px}.glist{gap:6px}.gone svg{width:48px;height:48px}.gone b{font-size:42px}.gin h2{margin-bottom:6px;font-size:32px}}
 </style>
+<style>
+/* things that fold away and close: see tools/apply_close.py */
+.vrace .race{display:none}.vrace.open .race{display:block;margin-top:8px}.vrace.open{z-index:3}
+.rpill{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:4px 16px;border-radius:22px;background:#0c1d3bee;border:2px solid #e9b949;color:#fff;font:700 17px "Atkinson Hyperlegible",system-ui,sans-serif;box-shadow:0 4px 12px #0008}
+.rpill b{color:#ffe58a;font-size:20px}.rpill em{font-style:normal;background:#e9b949;color:#2a1a00;border-radius:10px;padding:1px 8px;font-size:14px}
+.cxw{position:sticky;top:0;height:0;z-index:5;text-align:right;animation:none!important}
+.cx{width:44px;height:44px;min-height:0;padding:0;margin:-12px -12px 0 0;border-radius:50%;background:#0c1d3bf2;border:2px solid #ffd36a;color:#ffe7a8;font:700 20px/1 system-ui,sans-serif;box-shadow:0 3px 10px #0009}
+#ov{cursor:pointer}.card{cursor:auto}
+@media(min-width:561px) and (max-height:900px){.vzoom{gap:5px;top:calc(50% + 14px)}.vzoom button{width:47px;min-height:47px;height:47px;font-size:23px}.vzoom .vmeta{margin-bottom:3px}}
+@media(min-width:561px){header{padding-right:calc(max(4vw,16px) + 230px)}}
+@media(max-width:560px){header .kit .kgift{display:none}.vzoom :is([data-go=jin],[data-go=jout],[data-go=zin],[data-go=zout]){display:none}.rpill{min-height:40px;font-size:15px;padding:3px 12px}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -873,7 +885,7 @@ html .play .boost .bgrid .bb.ready{animation-delay:var(--pd,0s)!important}html .
  <div class="boat"><svg viewBox="0 0 60 50"><path d="M4 34h52l-8 10H12Z" fill="#3a2414"/><path d="M28 4v30" stroke="#2a1a10" stroke-width="3"/><path d="M30 3V30l24-3Z" fill="#f6e2c0"/></svg></div>
 </div>
 <div id="world" hidden></div>
-<header><h1>Treasures of the Nile</h1><p>Line up three or more matching charms.</p><div class="kit"><button data-go="gift" class="kgift" aria-label="Treasure chest" title="Treasure chest">🎁<em></em></button><button data-go="snd" aria-label="Sound on or off" title="Sound on or off">🔊</button><button data-go="settings" aria-label="Settings" title="Settings">⚙️</button></div></header>
+<header><h1>Treasures of the Nile</h1><p>Line up three or more matching charms.</p><div class="kit"><button data-go="title" class="hbtn" aria-label="Home screen" title="Home screen">🏠</button><button data-go="gift" class="kgift" aria-label="Treasure chest" title="Treasure chest">🎁<em></em></button><button data-go="snd" aria-label="Sound on or off" title="Sound on or off">🔊</button><button data-go="settings" aria-label="Settings" title="Settings">⚙️</button></div></header>
 <main>
  <div class="play"><div id="gbar" aria-live="polite"></div><div class="frame"><div id="board" aria-label="Game board"></div><svg class="corn tl" viewBox="0 0 100 100" aria-hidden="true"><use href="#medal"/></svg><svg class="corn tr" viewBox="0 0 100 100" aria-hidden="true"><use href="#medal"/></svg><svg class="corn bl" viewBox="0 0 100 100" aria-hidden="true"><use href="#medal"/></svg><svg class="corn br" viewBox="0 0 100 100" aria-hidden="true"><use href="#medal"/></svg></div><div class="boost" title="Free! Finish levels in fewer moves to earn stars. Stars unlock power-ups, and wins and chests refill them. Coins can buy more."><h2>Power-ups <span id="tstars" style="font-family:'Atkinson Hyperlegible';font-size:17px;color:var(--ink)"></span></h2><p>Free! Finish levels in fewer moves to earn stars. Stars unlock power-ups, and wins and chests refill them. Coins can buy more.</p><div class="bgrid" id="bgrid"></div><p id="tip" aria-live="polite"></p></div></div>
  <section class="panel">
@@ -910,14 +922,14 @@ addEventListener('DOMContentLoaded',()=>{const c=document.createElement('button'
  <div class="jview" id="jview"><canvas id="jcanvas"></canvas><div class="jover" id="jover"></div></div>
  <div class="vtop"><div class="vbanner" id="jban"></div><div class="vstats" id="jstats"></div></div>
  <div class="vrace" id="jrace"></div>
- <div class="vzoom"><button data-go="jin" aria-label="Zoom in" title="Zoom in">+</button><button data-go="jout" aria-label="Zoom out" title="Zoom out">−</button><button data-go="jhome" aria-label="Go to my level" title="Go to my level">⌂</button><button data-go="snd" aria-label="Turn all sound off" title="Sound on or off">🔊</button><button data-go="mus" aria-label="Turn music off" title="Music on or off">♪</button></div>
+ <div class="vzoom"><button data-go="title" class="hbtn" aria-label="Home screen" title="Home screen">🏠</button><button data-go="jin" aria-label="Zoom in" title="Zoom in">+</button><button data-go="jout" aria-label="Zoom out" title="Zoom out">−</button><button data-go="jhome" aria-label="Go to my level" title="Go to my level">📍</button><button data-go="snd" aria-label="Turn all sound off" title="Sound on or off">🔊</button><button data-go="mus" aria-label="Turn music off" title="Music on or off">♪</button></div>
  <div class="vbar" id="jbar"></div>
 </div>
 <div id="village" hidden aria-label="Village map">
  <div class="vview" id="vview"><div class="vworld" id="vworld"></div></div>
  <div class="vtop"><div class="vbanner" id="vban"></div><div class="vstats" id="vstats"></div></div>
  <div class="vrace" id="vrace"></div>
- <div class="vzoom"><button data-go="zin" aria-label="Zoom in">+</button><button data-go="zout" aria-label="Zoom out">−</button><button data-go="home" aria-label="Go to my level" title="Go to my level">⌂</button><button data-go="snd" aria-label="Turn all sound off" title="Sound on or off">🔊</button><button data-go="mus" aria-label="Turn music off" title="Music on or off">♪</button></div>
+ <div class="vzoom"><button data-go="title" class="hbtn" aria-label="Home screen" title="Home screen">🏠</button><button data-go="zin" aria-label="Zoom in">+</button><button data-go="zout" aria-label="Zoom out">−</button><button data-go="home" aria-label="Go to my level" title="Go to my level">📍</button><button data-go="snd" aria-label="Turn all sound off" title="Sound on or off">🔊</button><button data-go="mus" aria-label="Turn music off" title="Music on or off">♪</button></div>
  <div class="vbar" id="vbar"></div>
 </div>
 <div id="ov"><div class="card" id="card"></div></div>
@@ -1478,7 +1490,7 @@ function useMove(){if(!relaxed)moves--;hud()}
 function shuffleSync(){let tries=0;
  do{const ts=tiles().filter(o=>!o.s).map(o=>o.t).sort(()=>Math.random()-.5);let i=0;
   tiles().forEach(o=>{if(!o.s){o.t=tries>100?rnd():ts[i++];paint(o)}});tries++}while((runs().length||!findMove())&&tries<300)}
-async function shuffle(){showCard('<h2>No moves left</h2><p>Shuffling the charms for you…</p>');await sleep(1100);hideCard();swirl();shuffleSync()}
+async function shuffle(){showCard('<h2>No moves left</h2><p>Shuffling the charms for you…</p>','noclose');await sleep(1100);hideCard();swirl();shuffleSync()}
 function swirl(){if(RM)return;B.classList.remove('swirl');void B.offsetWidth;B.classList.add('swirl');setTimeout(()=>B.classList.remove('swirl'),750)}
 
 /* ---------- winning and losing ---------- */
@@ -1653,6 +1665,11 @@ function openChest(i){const k=pendingChests[i],el=$('ch'+i);if(!k||!el)return;pe
 const RIV=[['You','#e9b949'],['Nebi','#ff7ab8'],['Tia','#5fe39a'],['Kemi','#7fb6ff']];
 function raceHTML(prev,msg=''){const now=[race.me,...race.ai];
  return `<div class="race"><h3>Felucca race: first to ${race.goal} level wins</h3>${now.map((v,i)=>`<div class="lane"><span>${RIV[i][0]}</span><div class="water"><i data-to="${Math.min(100,v/race.goal*100)}" style="left:${Math.min(100,(prev?prev[i]:v)/race.goal*100)}%">${BOAT(RIV[i][1])}</i></div><b>${v}</b></div>`).join('')}${msg}</div>`}
+let raceOpen=false;
+function hangRace(){const b=$('jban');let y=b.offsetHeight;if(!y)return;for(let e=b;e&&e.id!='journey';e=e.offsetParent)y+=e.offsetTop;$('jrace').style.top=y+12+'px'}
+new ResizeObserver(hangRace).observe($('jban'));addEventListener('resize',hangRace);
+function racePill(){const place=1+race.ai.filter(v=>v>race.me).length;return `<button class="rpill" data-go="rfold" aria-label="Felucca race: you have ${race.me} of ${race.goal} wins. Open or close">⛵ Race <b>${race.me}/${race.goal}</b> <em>${['1st','2nd','3rd','4th'][place-1]}</em></button>`}
+function foldRace(v){raceOpen=v;$('jrace').classList.toggle('open',v&&race.on)}
 function raceStep(won){if(!race.on)return'';const prev=[race.me,...race.ai];if(won)race.me++;
  race.ai=race.ai.map(v=>v+(Math.random()<(won?.4:.3)?1:0));let msg='';
  if(race.me>=race.goal){race.on=false;coins+=150;BO.forEach(b=>{if(totalStars()>=b.need)charges[b.id]=(charges[b.id]||0)+1});pendingChests.push('gold');msg='<p><b>You won the race!</b> +150 coins, a golden chest and one of every power-up.</p>'}
@@ -2074,7 +2091,7 @@ function renderJourney(){const props3=!!(window.Map3D&&Map3D.setProps&&window.TH
  if(props3)Map3D.setProps(pl);
  Map3D.setOverlay(items);
  $('jstats').innerHTML=`<span>${COINI}<b>${coins.toLocaleString()}</b></span><span>★ <b>${totalStars()}</b></span><span>City <b>${cityPct()}%</b></span>`;
- $('jrace').innerHTML=race.on?raceHTML():'';requestAnimationFrame(()=>requestAnimationFrame(()=>JRN.querySelectorAll('.water i[data-to]').forEach(i=>i.style.left=i.dataset.to+'%')));
+ $('jrace').innerHTML=race.on?racePill()+raceHTML():'';$('jrace').classList.toggle('open',race.on&&raceOpen);requestAnimationFrame(()=>requestAnimationFrame(()=>JRN.querySelectorAll('.water i[data-to]').forEach(i=>i.style.left=i.dataset.to+'%')));
  $('jbar').innerHTML=`<button class="main" data-go="pick" data-n="${n-1}">▶ Play level ${n}</button><button data-go="village">Village</button>${race.on?'':'<button data-go="race">Felucca race</button>'}<button data-go="relax">Relaxed play</button><button data-go="how">How to play</button>${inGame&&!over?'<button data-go="game">Back to my game</button>':''}`;
  sndTxt()}
 let worldOn=false;
@@ -2172,7 +2189,13 @@ function how(){showCard(`<h2>How to play</h2><div class="howg">
  </div><div class="row"><button class="main" data-go="${inGame&&!over?'close':'menu'}">Got it</button></div>`,'wide')}
 
 /* ---------- cards ---------- */
-function showCard(h,cls){card.className='card'+(cls?' '+cls:'');card.innerHTML=h;if(window.Chest3D)Chest3D.scan(card);if(window.Cat3D)Cat3D.scan(card,'purr');ov.hidden=false;card.scrollTop=0;
+let cardAt=0;
+// a tap beside the card, its X, or Escape
+function tapAway(){if(ov.hidden||(busy&&!over))return;const t=performance.now()-cardAt;if(t<(over&&inGame?1300:450))return;
+ // chests that are still shut are opened first
+ const shut=pendingChests.map((k,i)=>k&&$('ch'+i)?i:-1).filter(i=>i>=0);if(shut.length){shut.forEach((i,k)=>setTimeout(()=>openChest(i),k*260));cardAt=performance.now()+shut.length*260;return}
+ SFX.click();hideCard();if(titleEl||!JRN.hidden||!VIL.hidden)return;if(inGame&&!over)idle();else menu()}
+function showCard(h,cls){cardAt=performance.now();card.className='card'+(cls?' '+cls:'');card.innerHTML=(cls=='noclose'?'':'<div class="cxw"><button class="cx" type="button" aria-label="Close">✕</button></div>')+h;if(window.Chest3D)Chest3D.scan(card);if(window.Cat3D)Cat3D.scan(card,'purr');ov.hidden=false;card.scrollTop=0;
  const b=card.querySelector('button.main')||card.querySelector('button:not([disabled])');if(b)b.focus({preventScroll:true});
  card.querySelectorAll('.count').forEach(e=>{const to=+e.dataset.to,t0=performance.now(),f=t=>{const p=Math.min(1,(t-t0)/900);e.textContent=Math.round(to*p);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)});
  requestAnimationFrame(()=>requestAnimationFrame(()=>card.querySelectorAll('.water i[data-to]').forEach(i=>i.style.left=i.dataset.to+'%')))}
@@ -2186,7 +2209,7 @@ function showTitle(){const n=Math.min(unlocked,200),has3d=journeyOK();
  <div class="tin"><div class="tkick">Seven Realms Games</div>
   <h1><span class="t1">Treasures</span><span class="t2">of the Nile</span></h1>
   <div class="tcat">${CAT}</div>
-  <div class="row"><button class="main" data-go="pick" data-n="${n-1}">▶ Play level ${n}</button></div>
+  <div class="row">${inGame&&!over?`<button class="main" data-go="game">▶ Back to my game</button>`:`<button class="main" data-go="pick" data-n="${n-1}">▶ Play level ${n}</button>`}</div>
   <div class="row"><button data-go="menu">Journey map</button><button data-go="village">Village</button><button data-go="relax">Relaxed play</button><button data-go="how">How to play</button></div>
   <div class="tmeta">${METABTNS}</div>
   <button class="tchest" data-go="gift" hidden aria-label="A free treasure chest is ready: tap to open it"><span class="tglow"></span><span class="tcl">A free chest!</span><b class="tct">Tap to open</b></button></div>
@@ -2206,7 +2229,10 @@ function titleFlight(){const C=Map3D.ctx(),n=Math.min(unlocked,200),from=Math.ma
 function endTitle(){if(!titleEl)return;const t=titleEl;titleEl=null;t.classList.add('out');setTimeout(()=>t.remove(),650);
  if(Map3D.override&&Map3D.override.title){Map3D.override=null;Map3D.flyTo(Math.min(unlocked,200)-1,900)}JRN.classList.remove('titling')}
 
+// back to the title screen; a game that is under way waits there
+function goHome(){if(titleEl||busy)return;if(goalShow)goalShow(true);hideCard();unhint();worldBehind(false);if(jOK&&Map3D.village)Map3D.village.leaveNow();VIL.hidden=true;JRN.hidden=true;scrollTo(0,0);if(!showTitle())menu()}
 function onGo(e){const b=e.target.closest('button');if(!b||b.disabled||!b.dataset.go)return;const go=b.dataset.go,n=+b.dataset.n;
+ if(go=='title'){goHome();return}
  if(go=='play'){prevStreak=null;start(n)}
  else if(go=='pick')intro(n);
  else if(go=='next'){if(journeyOK()&&Map3D.walk&&!RM&&unlocked===lv+2)stroll(lv);else intro(lv+1)}
@@ -2222,7 +2248,8 @@ function onGo(e){const b=e.target.closest('button');if(!b||b.disabled||!b.datase
  else if(go=='chest'){openChest(n);giftOpened()}
  else if(go=='basket'){if(got.includes('b'+n))return;got.push('b'+n);coins+=30;save();SFX.coin();const r=b.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,'#ffe58a',30,4,45,.1,5);b.remove();refreshMap()}
  else if(go=='statue'){if(got.includes('s'+n))return;got.push('s'+n);coins+=100;BO.forEach(x=>{if(totalStars()>=x.need)charges[x.id]=(charges[x.id]||0)+1});save();bhud();SFX.win();fireworks();refreshMap()}
- else if(go=='race'){race={on:true,me:0,ai:[0,0,0],goal:5};save();SFX.unlock();refreshMap()}
+ else if(go=='race'){race={on:true,me:0,ai:[0,0,0],goal:5};raceOpen=true;save();SFX.unlock();refreshMap()}
+ else if(go=='rfold'){foldRace(!raceOpen);SFX.click()}
  else if(go=='foe')foeIntro(n);
  else if(go=='bld'){pendingChests=[];bcard(n)}
  else if(go=='build'){const c=bcost(n);if(coins<c||(bld[n]||0)>=3)return;coins-=c;bld[n]=(bld[n]||0)+1;const done=bld[n]==3;pendingChests=done?['gold']:[];save();bhud();hud();SFX.build();
@@ -2238,6 +2265,12 @@ function onGo(e){const b=e.target.closest('button');if(!b||b.disabled||!b.datase
  else if(go=='gift')giftCard();
  else if(go=='game')closeVillage();
  else if(go=='zin')zoomBy(1.25);else if(go=='zout')zoomBy(.8);else if(go=='home')vHome();else if(go=='jin'){if(inVillage3D())Map3D.village.zoom(1.25);else Map3D.zoomBy(1.25)}else if(go=='jout'){if(inVillage3D())Map3D.village.zoom(0.8);else Map3D.zoomBy(0.8)}else if(go=='jhome'){if(inVillage3D())Map3D.village.wide();else Map3D.flyTo(Math.min(unlocked,200)-1,900)}else if(go=='snd')sb.onclick();else if(go=='mus')mb.onclick()}
+card.addEventListener('click',e=>{if(e.target.closest('.cx'))tapAway()});
+ov.addEventListener('click',e=>{if(e.target===ov)tapAway()});
+// on the map: a tap anywhere but on the race sign folds the race up
+JRN.addEventListener('pointerdown',e=>{if(raceOpen&&!e.target.closest('.rpill'))foldRace(false)});
+// a power-up waiting for a target is put away by a tap outside the board
+addEventListener('pointerdown',e=>{if(aim&&!e.target.closest('#board,.frame,.bb,#ov')){aim=null;B.classList.remove('aim');tip('');bhud()}});
 card.addEventListener('click',onGo);VIL.addEventListener('click',onGo);JRN.addEventListener('click',onGo);
 
 /* ---------- input ---------- */
@@ -2367,7 +2400,7 @@ document.querySelectorAll('.vzoom').forEach(z=>{z.insertAdjacentHTML('afterbegin
 giftTick();
 setTimeout(()=>{const gb=$('gfxB'),Qy=window.Quality3D,gt=()=>{gb.textContent='Graphics: '+Qy.label()};
  if(Qy&&window.Board3D&&Board3D.on){gb.hidden=false;gt();gb.onclick=()=>{Qy.setMode({auto:'low',low:'high',high:'auto'}[Qy.mode]);gt();beep(520)}}},0);
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!ov.hidden){if(inGame&&!over||!VIL.hidden||!JRN.hidden)hideCard()}else if((!VIL.hidden||!JRN.hidden)&&inGame&&!over)closeVillage()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!ov.hidden)tapAway();else if((!VIL.hidden||!JRN.hidden)&&inGame&&!over)closeVillage()});
 // idle shimmer: a band of light sweeps across a couple of charms at a time, with the odd twinkle
 let shimN=0;
 setInterval(()=>{if(document.hidden||!ov.hidden||RM)return;shimN++;
