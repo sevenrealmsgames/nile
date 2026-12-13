@@ -817,6 +817,13 @@ html .play .boost .bgrid .bb.ready{animation-delay:var(--pd,0s)!important}html .
 @media(max-height:640px){.gone{padding:4px 20px 4px 12px}.glist{gap:6px}.gone svg{width:48px;height:48px}.gone b{font-size:42px}.gin h2{margin-bottom:6px;font-size:32px}}
 </style>
 <style>
+#title .tcat{position:relative}
+#title .tcat .tchest,#title .tcat .tchest:hover{position:absolute;left:calc(100% + clamp(6px,3vw,56px));right:auto;top:auto;bottom:10px;margin:0;width:clamp(94px,11vw,150px);padding:2px 4px 7px;border-width:2px;border-radius:18px;z-index:2}
+#title .tcat .tchest .tglow{inset:-6%}
+#title .tcat .tchest .tcl{top:-13px;font-size:clamp(11.5px,1.2vw,16px);padding:2px 9px;border-radius:11px;border-width:1.5px}
+#title .tcat .tchest .tct{margin:-3px 3px 0;padding:4px 2px;font-size:clamp(11.5px,1.2vw,16px);border-radius:9px;white-space:nowrap}
+</style>
+<style>
 /* things that fold away and close: see tools/apply_close.py */
 .vrace .race{display:none}.vrace.open .race{display:block;margin-top:8px}.vrace.open{z-index:3}
 .rpill{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:4px 16px;border-radius:22px;background:#0c1d3bee;border:2px solid #e9b949;color:#fff;font:700 17px "Atkinson Hyperlegible",system-ui,sans-serif;box-shadow:0 4px 12px #0008}
@@ -2277,11 +2284,10 @@ function showTitle(){const n=Math.min(unlocked,200),has3d=journeyOK();
  <div class="tshade"></div><div class="tsp"></div>
  <div class="tin"><div class="tkick">Seven Realms Games</div>
   <h1><span class="t1">Treasures</span><span class="t2">of the Nile</span></h1>
-  <div class="tcat">${CAT}</div>
+  <div class="tcat">${CAT}<button class="tchest" data-go="gift" hidden aria-label="A free treasure chest is ready: tap to open it"><span class="tglow"></span><span class="tcl">A free chest!</span><b class="tct">Tap to open</b></button></div>
   <div class="row">${inGame&&!over?`<button class="main" data-go="game">▶ Back to my game</button>`:`<button class="main" data-go="pick" data-n="${n-1}">▶ Play level ${n}</button>`}</div>
   <div class="row"><button data-go="menu">Journey map</button><button data-go="village">Village</button><button data-go="relax">Relaxed play</button><button data-go="how">How to play</button></div>
-  <div class="tmeta">${METABTNS}</div>
-  <button class="tchest" data-go="gift" hidden aria-label="A free treasure chest is ready: tap to open it"><span class="tglow"></span><span class="tcl">A free chest!</span><b class="tct">Tap to open</b></button></div>
+  <div class="tmeta">${METABTNS}</div></div>
  <div class="kit"><button data-go="gift" class="kgift" aria-label="Treasure chest" title="Treasure chest">🎁<em></em></button><button data-go="snd" aria-label="Sound on or off" title="Sound on or off">${sound?'🔊':'🔇'}</button><button data-go="thanks" class="info" aria-label="About this game" title="About this game">i</button><button data-go="settings" aria-label="Settings" title="Settings">⚙️</button></div>`;
  const sp=t.querySelector('.tsp');for(let i=0;i<28;i++){const e=document.createElement('i');const z=3+Math.random()*7;
   e.style.cssText=`--x:${Math.random()*100}%;--s:${z}px;--d:${7+Math.random()*9}s;--w:${-Math.random()*14}s;--dx:${(Math.random()-0.5)*160}px`;sp.appendChild(e)}

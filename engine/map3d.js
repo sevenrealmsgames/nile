@@ -353,6 +353,7 @@ M3.ctx=()=>({T,R,scene,cam,sun,hemi,sky,KIT,tier,timeU,groundH,riverX,riverY,riv
 /* ---------- quality: follow the shared setting (engine/quality3d.js) ---------- */
 function applyTier(n,QY){const f=QY.f(),was=R.shadowMap.enabled;tier=n;
  R.shadowMap.enabled=f.shadows;sun.castShadow=f.shadows;if(f.shadows){sun.shadow.mapSize.set(f.shadowSize,f.shadowSize);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+ R.shadowMap.needsUpdate=true; // behind the board shadows are only drawn when asked; without this, changing level mid-game gave hundreds of drawing errors
  scene.traverse(o=>{if(o.isMesh&&o.userData.cs!=null)o.castShadow=f.shadows&&o.userData.cs});
  if(was!==f.shadows)scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)});
  for(const k of TM.small||[])if(instTypes[k])instTypes[k].m.visible=f.grass;
