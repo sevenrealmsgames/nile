@@ -32,7 +32,7 @@ const THEME_VILLAGE={
  // what people do at each kind of building once it stands: home, store, load (docks), water, trade, pray
  jobs:{house:'home',granary:'store',dock:'load',well:'water',market:'trade',temple:'pray',obelisk:'pray',sphinx:'pray',pyramid:'pray',columns:'trade',tower:'home'},
  // a day goes by in a couple of minutes: noon, golden hour, dusk (lamps come on), night, dawn
- dayLength:150,
+ dayLength:320,
  sky:{day:[0x8fc4ff,0xfde6c0],dusk:[0x4a4a9a,0xff8a4a],night:[0x081030,0x24305a]},
  sun:{day:0xfff0d0,dusk:0xff8a4a,night:0x8090ff},
 

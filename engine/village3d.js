@@ -118,11 +118,11 @@ function puff(b,n,col){for(let i=0;i<n;i++){const s=smoke.find(q=>!q.s.visible);
  s.s.position.set(b.w.x+Math.cos(a)*r,b.w.y+1+Math.random()*2,b.w.z+Math.sin(a)*r);s.s.material.color.setHex(col);s.vy=1.5+Math.random()*2;s.vx=Math.cos(a)*2;s.vz=Math.sin(a)*2;s.life=s.max=1.2+Math.random()*0.8;s.k=3;s.s.visible=true}}
 
 /* ---------- flying in and out, and turning around the village ---------- */
-V.enter=function(o={}){setup();onTap=o.onBuilding||null;V.active=true;dir=1;startPos=C.cam.position.clone();startTgt=C.target.clone();
+V.enter=function(o={}){setup();if(!V.behindNow)dayT=0.12;onTap=o.onBuilding||null;V.active=true;dir=1;startPos=C.cam.position.clone();startTgt=C.target.clone();
  focusPos=null;if(o.focus!=null&&blds[o.focus]){const b=blds[o.focus];orb.az=Math.atan2(b.w.x-center.x,b.w.z-center.z)}else orb.az=Math.atan2(-side,1)*0.35+0.4;orb.el=0.62;orb.dist=165;
  Object.assign(cur,orb);M3.flyTo(TV.level-1,0);M3.override=override;M3.vin={drag,zoom,tap};C.kick();return new Promise(r=>V._entered=r)};
 // the village as a living backdrop behind the board: already there, slowly turning, and it can be dragged round
-V.behind=function(o={}){V.enter({});blend=1;if(!V.seen){V.seen=1;dayT=0.46}V.back=true;spin=o.still?0:0.018;orb.dist=o.dist||135;orb.el=o.el||0.4;
+V.behind=function(o={}){V.behindNow=true;V.enter({});V.behindNow=false;blend=1;V.back=true;spin=o.still?0:0.018;orb.dist=o.dist||135;orb.el=o.el||0.4;
  // begin on the side where most has been built
  let bx=0,bz=0;for(const it of list){const b=blds[it.id];if(b&&it.open&&it.stage){bx+=(b.w.x-center.x)*it.stage;bz+=(b.w.z-center.z)*it.stage}}if(bx||bz)orb.az=Math.atan2(bx,bz)-0.45;
  Object.assign(cur,orb);idleT=0;if(V._entered){V._entered();V._entered=null}M3.vin={drag,zoom,tap:null};C.kick()};
@@ -173,7 +173,7 @@ M3.onFrame=function(dt,t){if(!root)return;const now=performance.now();
  for(let i=tweens.length-1;i>=0;i--){const w=tweens[i],k=Math.min(1,(now-w.t0)/w.ms);w.fn(ease(k));if(k>=1){tweens.splice(i,1);w.done&&w.done()}}
  if(tweens.length)C.kick();
  const near=C.cam.position.distanceTo(center)<520;if(!near)return;
- if(V.active&&blend>0)dayT=(dayT+dt/TV.dayLength)%1;
+ if(V.active&&V.back)dayT=0.4-0.1*Math.cos(t*0.03);else if(V.active&&blend>0)dayT=(dayT+dt/TV.dayLength)%1;
  const nf=V.active?nightF:0;
  // windows, lamps and the tower fire glow as it gets dark
  for(const b of blds){if(!b.mats)continue;b.mats[4].emissiveIntensity=nf*1.8;b.mats[8].color.setHSL(0.08,1,0.55+0.1*Math.sin(t*12+b.id));

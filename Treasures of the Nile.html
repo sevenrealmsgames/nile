@@ -855,6 +855,12 @@ html .play .boost .bgrid .bb.ready{animation-delay:var(--pd,0s)!important}html .
 .vrace{max-width:min(440px,calc(100% - 90px));width:440px}.vrace:not(.open){width:auto}
 @media(max-width:560px){.racec p{font-size:16px;margin:8px 0;line-height:1.35}.rcast{gap:5px;margin:6px 0}.rcast div{padding:6px 2px}.rcast i{width:62px;height:52px}.rcast b{font-size:15px}.rcast small{font-size:11px}.rprize{gap:6px;margin:8px 0;flex-wrap:nowrap}.rprize span{padding:5px 8px;font-size:18px}.rprize small{font-size:11px;line-height:1.15}.rprize .coin{width:15px;height:15px}.lane{grid-template-columns:52px 1fr 30px;gap:5px}.water{height:38px}.water i{width:56px;height:48px;top:-12px}.water::after{top:5px}.rpod div{width:88px}.rpod i{width:70px;height:58px}.race{padding:10px 8px}}
 </style>
+<style>
+/* see tools/apply_players.py */
+.vzoom button{position:relative}.vzoom,.vzoom:not(#x){gap:var(--vg,8px)}.vzoom button:not(#x){width:var(--vb,48px);height:var(--vb,48px);min-height:0;font-size:calc(var(--vb,48px)*.48)}.vzoom .vmeta:not(#x){margin:0}
+.vstats span{flex:none;white-space:nowrap}
+.bopens{font-size:21px;padding:10px 16px;border-radius:14px;background:#0c1d3b;border:2px solid #e9b94988}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1873,7 +1879,9 @@ function craftWin(){const made={};let any=false;BLD.forEach((b,i)=>{const st=bld
 const craftLine=id=>{const st=bld[id]||0,b=craftBO(id),n=craftNeed(b.id),w=s=>Math.ceil(n/s);return `<div class="craftb"><svg viewBox="0 0 100 100">${b.id=='jar'?JARART:b.svg}</svg><p><b>Makes: ${b.name}</b><br>${st?`one every ${w(st)} wins`:'nothing yet, it is in ruins'}${st<3?`<span> ➜ one every ${w(st+1)} wins</span>`:''}</p></div>`};
 const bcost=id=>Math.round([1,1.5,2][Math.min(2,bld[id]||0)]*(50+12*Math.floor(id/3))/5)*5;
 const cityPct=()=>Math.round(BLD.reduce((a,_,i)=>a+(bld[i]||0),0)/(BLD.length*3)*100);
-const canBuild=()=>BLD.some((_,i)=>Math.floor(i/3)*25<unlocked&&(bld[i]||0)<3&&coins>=bcost(i));
+// open when its part of the journey is reached, or when work on it has already been paid for
+const bOpen=i=>Math.floor(i/3)*25<unlocked||(bld[i]||0)>0;
+const canBuild=()=>BLD.some((_,i)=>bOpen(i)&&(bld[i]||0)<3&&coins>=bcost(i));
 const BART={
  dock:'<rect x="-72" y="-8" width="144" height="12" rx="4" fill="#3f8fd0" stroke="#2a6cae" stroke-width="2"/><path d="M-62-20h84v8h-84Z" fill="#a8692a" stroke="#5a3410" stroke-width="2"/><path d="M-56-12v12M-30-12v12M-4-12v12M18-12v12" stroke="#5a3410" stroke-width="4"/><rect x="-58" y="-56" width="46" height="36" fill="#e2bd84" stroke="#7a4a1a" stroke-width="2.5"/><rect x="-62" y="-62" width="54" height="8" fill="#b8884a" stroke="#7a4a1a" stroke-width="2"/><rect x="-42" y="-40" width="12" height="20" fill="#5a3410"/><path d="M28-10h44l-7 10H35Z" fill="#7a4a1a" stroke="#3a2008" stroke-width="2"/><path d="M48-10V-66" stroke="#3a2008" stroke-width="3"/><path d="M50-66V-14l22-4Z" fill="#fff8e6" stroke="#3a2008" stroke-width="2"/>',
  house:'<rect x="-62" y="-44" width="58" height="44" fill="#e2bd84" stroke="#7a4a1a" stroke-width="2.5"/><rect x="-66" y="-50" width="66" height="8" fill="#c8995a" stroke="#7a4a1a" stroke-width="2"/><rect x="-42" y="-24" width="14" height="24" fill="#5a3410"/><rect x="-58" y="-36" width="10" height="8" fill="#5a3410"/><rect x="2" y="-66" width="56" height="66" fill="#d8ae72" stroke="#7a4a1a" stroke-width="2.5"/><rect x="-2" y="-72" width="64" height="8" fill="#c8995a" stroke="#7a4a1a" stroke-width="2"/><rect x="22" y="-26" width="14" height="26" fill="#5a3410"/><rect x="10" y="-54" width="10" height="9" fill="#5a3410"/><rect x="40" y="-54" width="10" height="9" fill="#5a3410"/><path d="M2-40h56" stroke="#2f6fd6" stroke-width="4"/>',
@@ -1894,6 +1902,7 @@ function bdraw(st,stage,uid){const full=BART[st];
  return`<ellipse cx="0" cy="-2" rx="84" ry="15" fill="#ffe58a" opacity=".6"/><use href="#palm" x="-104" y="-66" width="40" height="56"/><use href="#palm" x="66" y="-70" width="40" height="58"/>${full}<path d="M-74 0v-80M74 0v-80" stroke="#5a3410" stroke-width="3"/><path d="M-72-80h24l-6 7 6 7h-24Z" fill="#e0342b"/><path d="M76-80h24l-6 7 6 7H76Z" fill="#2f6fd6"/>${tw(-40,-70,0)}${tw(30,-84,.5)}${tw(50,-30,1)}${tw(-20,-40,.8)}`}
 const bsvg=(st,stage,uid)=>`<svg viewBox="-140 -175 280 255">${bmodel(st,stage,uid)}</svg>`;
 function bcard(id,msg){const ch=Math.floor(id/3),b=BLD[id],st=bld[id]||0,cost=bcost(id);
+ if(!bOpen(id)){showCard(`<p class="chap">${CH[ch]}</p><h2>${b.n}</h2><div class="bldview">${bsvg(b.s,0,'v'+id)}<span class="arr">➜</span>${bsvg(b.s,2,'w'+id)}</div><p class="bopens">🔒 Opens at <b>level ${ch*25+1}</b>, in ${CH[ch]}.</p>${craftLine(id)}<div class="row"><button class="main" data-go="close">Back to the village</button></div>`,'wide');return}
  showCard(`<p class="chap">${CH[ch]}</p><h2>${b.n}</h2>${msg||''}
  <div class="bldview">${bsvg(b.s,st,'v'+id)}${st<3?`<span class="arr">➜</span>${bsvg(b.s,st+1,'w'+id)}`:''}</div>
  <p>${['In ruins, waiting to be rebuilt','Being rebuilt','Restored','Fully restored, golden and grand'][st]} · stage ${st} of 3</p>${craftLine(id)}
@@ -2130,7 +2139,7 @@ function renderVillage(){const fr=frontArea();let h=worldSVG(fr);
    h+=`<button class="roam" style="left:${Math.max(60,Math.min(900,x+(x<600?110:-190)))}px;top:${y-70}px;animation-duration:${7+i*1.7}s;animation-delay:${-i*2}s" data-go="foe" data-n="${i}" aria-label="Battle the ${f.name}" title="${f.name}">${f.svg}</button>`})}
  h+=`<div class="vav" id="vav"><svg viewBox="0 0 64 84"><path d="M32 82C20 62 6 50 6 32a26 26 0 0 1 52 0c0 18-14 30-26 50Z" fill="url(#g1)" stroke="#7a5200" stroke-width="3"/><circle cx="32" cy="31" r="19" fill="#2a2a38"/><path d="M16 22 18 8 28 18ZM48 22 46 8 36 18Z" fill="#2a2a38"/><ellipse cx="25" cy="30" rx="4.5" ry="5.5" fill="#9dff8a"/><ellipse cx="39" cy="30" rx="4.5" ry="5.5" fill="#9dff8a"/><ellipse cx="25" cy="31" rx="1.6" ry="4" fill="#111"/><ellipse cx="39" cy="31" rx="1.6" ry="4" fill="#111"/><path d="M29 38h6l-3 3Z" fill="#e88aa8"/><path d="M22 45q10 6 20 0" stroke="#f6c83c" stroke-width="3" fill="none"/></svg></div>`;
  VW.style.height=WH+'px';VW.innerHTML=h;
- $('vstats').innerHTML=`<span>${COINI}<b>${coins.toLocaleString()}</b></span><span>★ <b>${totalStars()}</b></span><span>City <b>${cityPct()}%</b></span>`;
+ $('vstats').innerHTML=`<span>${COINI}<b>${coins.toLocaleString()}</b></span><span>★ <b>${totalStars()}</b></span><span title="How much of your village is rebuilt">Rebuilt <b>${cityPct()}%</b></span>`;
  $('vrace').innerHTML=race.on?raceHTML():'';requestAnimationFrame(()=>requestAnimationFrame(()=>VIL.querySelectorAll('.water i[data-to]').forEach(i=>i.style.left=i.dataset.to+'%')));
  const n=Math.min(unlocked,200);$('vbar').innerHTML=`<button class="main" data-go="pick" data-n="${n-1}">▶ Play level ${n}</button>${race.on?'':'<button data-go="race">Felucca race</button>'}<button data-go="relax">Relaxed play</button><button data-go="how">How to play</button>${jOK?'<button data-go="jmap">Journey map</button>':''}${inGame&&!over?'<button data-go="game">Back to my game</button>':''}`;
  vArea=-1}
@@ -2166,7 +2175,7 @@ function renderJourney(){const props3=!!(window.Map3D&&Map3D.setProps&&window.TH
  if(foes3)Map3D.setFoes(fl);
  if(props3)Map3D.setProps(pl);
  Map3D.setOverlay(items);
- $('jstats').innerHTML=`<span>${COINI}<b>${coins.toLocaleString()}</b></span><span>★ <b>${totalStars()}</b></span><span>City <b>${cityPct()}%</b></span>`;
+ $('jstats').innerHTML=`<span>${COINI}<b>${coins.toLocaleString()}</b></span><span>★ <b>${totalStars()}</b></span><span title="How much of your village is rebuilt">Rebuilt <b>${cityPct()}%</b></span>`;
  $('jrace').innerHTML=race.on?racePill()+raceHTML():'';$('jrace').classList.toggle('open',race.on&&raceOpen);requestAnimationFrame(()=>requestAnimationFrame(()=>JRN.querySelectorAll('.water i[data-to]').forEach(i=>i.style.left=i.dataset.to+'%')));
  $('jbar').innerHTML=`<button class="main" data-go="pick" data-n="${n-1}">▶ Play level ${n}</button><button data-go="village">Village</button>${race.on?'':'<button data-go="race">Felucca race</button>'}<button data-go="relax">Relaxed play</button><button data-go="how">How to play</button>${inGame&&!over?'<button data-go="game">Back to my game</button>':''}`;
  sndTxt()}
@@ -2200,14 +2209,14 @@ async function stroll(from){seenUnlock=unlocked;journey();JRN.classList.add('str
 function refreshMap(){if(!JRN.hidden){if(inVillage3D())village3D(mapCh);else renderJourney()}else valleyMenu(mapCh)}
 /* ---------- the 3D village: a real place beside the river that the player rebuilds ---------- */
 const inVillage3D=()=>!!(jOK&&Map3D.village&&Map3D.village.active);
-const vList=()=>BLD.map((b,i)=>({id:i,style:b.s,stage:bld[i]||0,open:Math.floor(i/3)*25<unlocked}));
-function vOverlay(){Map3D.setOverlay((Map3D.yard?Map3D.yard().map(b=>({pos:b.pos,html:`<div class="blab">${b.mend?'🔨 Tap to mend':'⛵ Put me in the river'}</div>`})):[]).concat(BLD.map((b,i)=>{const st=bld[i]||0,ch=Math.floor(i/3),open=ch*25<unlocked,can=open&&st<3&&coins>=bcost(i);
+const vList=()=>BLD.map((b,i)=>({id:i,style:b.s,stage:bld[i]||0,open:bOpen(i)}));
+function vOverlay(){Map3D.setOverlay((Map3D.yard?Map3D.yard().map(b=>({pos:b.pos,html:`<div class="blab">${b.mend?'🔨 Tap to mend':'⛵ Put me in the river'}</div>`})):[]).concat(BLD.map((b,i)=>{const st=bld[i]||0,ch=Math.floor(i/3),open=bOpen(i),can=open&&st<3&&coins>=bcost(i);
  return{pos:Map3D.village.plotTop(i),html:open?`<button class="vlab${can?' can':''}" data-go="bld" data-n="${i}" aria-label="${b.n}, stage ${st} of 3${can?', ready to restore':''}">${can?'<b>!</b>':''}${b.n} <i>${'★'.repeat(st)}${'☆'.repeat(3-st)}</i></button>`:`<div class="vlab lock">${b.n}<small>Opens in ${CH[ch]}</small></div>`}})))}
 function village3D(ch,riseId){worldBehind(false);hideCard();VIL.hidden=true;const opening=JRN.hidden;JRN.hidden=false;document.body.style.overflow='hidden';if(opening||!musT)playTune('village');
  if(opening)renderJourney();
  Map3D.village.set(vList(),riseId);vOverlay();
- const b=$('jban');b.innerHTML=`<small>Your village · by the river</small><b>${THEME_VILLAGE.name}</b><span>City ${cityPct()}% restored · drag to look around, or pick up a boat</span>`;
- $('jstats').innerHTML=`<span>${COINI}<b>${coins.toLocaleString()}</b></span><span>★ <b>${totalStars()}</b></span><span>City <b>${cityPct()}%</b></span>`;$('jrace').innerHTML='';
+ const b=$('jban');b.innerHTML=`<small>Your village · by the river</small><b>${THEME_VILLAGE.name}</b><span>${cityPct()}% rebuilt · drag to look around, or pick up a boat</span>`;
+ $('jstats').innerHTML=`<span>${COINI}<b>${coins.toLocaleString()}</b></span><span>★ <b>${totalStars()}</b></span><span title="How much of your village is rebuilt">Rebuilt <b>${cityPct()}%</b></span>`;$('jrace').innerHTML='';
  $('jbar').innerHTML=`<button class="main" data-go="jmap">◀ Back to the journey</button><button data-go="pick" data-n="${Math.min(unlocked,200)-1}">▶ Play level ${Math.min(unlocked,200)}</button>${inGame&&!over?'<button data-go="game">Back to my game</button>':''}`;
  sndTxt();if(!Map3D.village.active)Map3D.village.enter({focus:riseId,onBuilding:id=>{pendingChests=[];bcard(id)}})}
 function closeVillage(){if(worldOn)return;if(jOK&&Map3D.village)Map3D.village.leaveNow();if(VIL.hidden&&JRN.hidden)return;VIL.hidden=true;JRN.hidden=true;document.body.style.overflow='';if(inGame&&!over)playTune(battle?'battle':'calm');else stopMusic();worldBehind(true)}
@@ -2243,8 +2252,8 @@ async function riseBuilding(id){const[x,y]=PLOT[id];await flyTo(x,y-50,700);cons
  for(let i=0;i<3;i++)VIL.insertAdjacentHTML('beforeend',`<div class="vbird" style="top:${16+i*9}%;animation-delay:${-i*9}s;animation-duration:${24+i*6}s"><svg viewBox="0 0 30 12"><path d="M1 8Q8 0 15 8Q22 0 29 8" stroke="#2a1a22" stroke-width="2.5" fill="none"/></svg></div>`)}
 function how(){showCard(`<h2>How to play</h2><div class="howg">
  <div>${icon(0)}<p><b>Match 3 or more</b> of the same charm by swapping two neighbours. Click one then the other, or drag.</p></div>
- <div><span class="tile lh demo">${icon(1)}</span><p><b>Match 4 in a line</b> for a glowing charm. When matched it clears its whole row or column.</p></div>
- <div><span class="tile bomb demo">${icon(2)}</span><p><b>Match in an L or T shape</b> for a blast charm. It explodes the 3 by 3 square around it.</p></div>
+ <div><span class="tile lh demo">${icon(1)}</span><p><b>Match 4 in a line</b> for a <b>charged charm</b>, with lightning running over it. Match it and it blows both ways, clearing its whole row or column.</p></div>
+ <div><span class="tile bomb demo">${icon(2)}</span><p><b>Match in an L or T shape</b> for a <b>blast charm</b>: lightning and a ring of fire right round it. It explodes the 3 by 3 square around it.</p></div>
  <div>${icon(-1)}<p><b>Match 5 in a row</b> for a star stone. Swap it with any charm to clear every charm of that kind.</p></div>
   <div><span class="tile bomb demo">${icon(4)}</span><p><b>Chain reaction</b>: special charms that touch set each other off. Build them side by side!</p></div>
  <div>${icon(-1)}<span class="tile bomb demo">${icon(4)}</span><p><b>Swap two special charms together</b> for a giant combo.</p></div>
@@ -2304,6 +2313,11 @@ function titleFlight(){const C=Map3D.ctx(),n=Math.min(unlocked,200),from=Math.ma
 function endTitle(){if(!titleEl)return;const t=titleEl;titleEl=null;t.classList.add('out');setTimeout(()=>t.remove(),650);
  if(Map3D.override&&Map3D.override.title){Map3D.override=null;Map3D.flyTo(Math.min(unlocked,200)-1,900)}JRN.classList.remove('titling')}
 
+// the buttons on the right stand between the coins at the top and the bar at the bottom, as large as fits
+function fitColumn(){for(const box of[JRN,VIL]){const z=box.querySelector('.vzoom'),st=box.querySelector('.vstats'),bar=box.querySelector('.vbar');if(!z||!st||!z.offsetParent&&!box.offsetWidth)continue;
+  const H=box.getBoundingClientRect(),a=st.getBoundingClientRect().bottom-H.top+12,b=bar.getBoundingClientRect().top-H.top-14,n=[...z.children].filter(c=>getComputedStyle(c).display!='none').length;if(b<=a||!n)continue;
+  const size=Math.max(34,Math.min(innerWidth<561?48:56,Math.floor((b-a)/n)-9)),gap=Math.max(3,Math.min(14,Math.floor((b-a-size*n)/Math.max(1,n))));z.style.setProperty('--vb',size+'px');z.style.setProperty('--vg',gap+'px');z.style.top=a+'px';z.style.transform='none'}}
+{const ro=new ResizeObserver(()=>fitColumn());for(const id of['jstats','jbar','vstats','vbar'])ro.observe($(id));addEventListener('resize',fitColumn)}
 // back to the title screen; a game that is under way waits there
 function goHome(){if(titleEl||busy)return;if(goalShow)goalShow(true);hideCard();unhint();worldBehind(false);if(jOK&&Map3D.village)Map3D.village.leaveNow();VIL.hidden=true;JRN.hidden=true;scrollTo(0,0);if(!showTitle())menu()}
 function onGo(e){const b=e.target.closest('button');if(!b||b.disabled||!b.dataset.go)return;const go=b.dataset.go,n=+b.dataset.n;
@@ -2327,7 +2341,7 @@ function onGo(e){const b=e.target.closest('button');if(!b||b.disabled||!b.datase
  else if(go=='rfold'){foldRace(!raceOpen);SFX.click()}
  else if(go=='foe')foeIntro(n);
  else if(go=='bld'){pendingChests=[];bcard(n)}
- else if(go=='build'){const c=bcost(n);if(coins<c||(bld[n]||0)>=3)return;coins-=c;bld[n]=(bld[n]||0)+1;const done=bld[n]==3,cb=craftBO(n),cg=done?2:1;charges[cb.id]=(charges[cb.id]||0)+cg;pendingChests=done?['gold']:[];save();bhud();hud();SFX.build();
+ else if(go=='build'){const c=bcost(n);if(!bOpen(n)||coins<c||(bld[n]||0)>=3)return;coins-=c;bld[n]=(bld[n]||0)+1;const done=bld[n]==3,cb=craftBO(n),cg=done?2:1;charges[cb.id]=(charges[cb.id]||0)+cg;pendingChests=done?['gold']:[];save();bhud();hud();SFX.build();
   // back out to the valley to watch it go up, then show what it has become
   villageMenu(Math.floor(n/3),n);(inVillage3D()?Map3D.village.rise(n):riseBuilding(n)).then(()=>{fireworks(done);bcard(n,`<p><span class="bonusb">${BLD[n].n} ${done?'is fully restored!':'is now at stage '+bld[n]+' of 3!'}</span></p><p class="small">A first gift from its workers: <b>${cb.name} +${cg}</b>${done?', and a golden chest. Open it!':''}</p>`)})}
  else if(go=='fight')start(0,false,n);

@@ -104,8 +104,22 @@ function buildModels(){const M=TH.materials(KIT);
  inst.halo=im({geo:new T.PlaneGeometry(2.1,2.1),mats:[additive(halo)]},140,false);inst.halo.receiveShadow=false;inst.halo.renderOrder=2;
  inst.beam=im({geo:new T.BoxGeometry(0.96,0.13,0.06),mats:[new T.MeshBasicMaterial({color:0xfff6d0,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false})]},110,false);
  inst.ring=im({geo:new T.TorusGeometry(0.4,0.035,8,40),mats:[new T.MeshBasicMaterial({color:0xffffff,toneMapped:false})]},72,false);
+ // an upgraded charm is charged: jagged bolts lie on a rounded shell just outside its surface, so they run over the front,
+ // round the edge and behind it. Four shapes, each a white-hot core with a coloured sheath
+ const boltGeo=(seed,w)=>{let r=seed*7.13+1;const rnd=()=>{r=Math.sin(r*91.7+3.1)*43758.5;r-=Math.floor(r);return r},P=[],I=[],n=11,A=1.75+rnd()*.7;let off=0;
+  for(let i=0;i<=n;i++){const u=i/n,a=(u-.5)*A;off=off*.35+(rnd()-.5)*.62*Math.sin(Math.PI*Math.min(1,Math.max(0,u)));const th=w*(.35+.65*Math.sin(Math.PI*u));
+   for(const s of[-1,1]){const lat=off+s*th,c=Math.cos(lat);P.push(Math.sin(a)*c*.47,Math.sin(lat)*.47,Math.cos(a)*c*.36)}if(i<n){const k=i*2;I.push(k,k+1,k+2,k+2,k+1,k+3)}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(P.map(()=>0),3));g.setIndex(I);return g};
+ const boltMat=()=>new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
+ for(let i=0;i<4;i++){inst['boltS'+i]=im({geo:boltGeo(i+1,.085),mats:[boltMat()]},48,false);inst['bolt'+i]=im({geo:boltGeo(i+1,.026),mats:[boltMat()]},48,false);inst['bolt'+i].renderOrder=3;inst['boltS'+i].renderOrder=2}
+ // the ring of the second upgrade: a band of fire that goes all the way round, behind the charm and in front of it
+ inst.orbit=im({geo:new T.TorusGeometry(0.47,0.017,8,56),mats:[new T.MeshBasicMaterial({color:0xffffff,toneMapped:false})]},30,false);
+ inst.orbitG=im({geo:new T.TorusGeometry(0.47,0.055,8,40),mats:[boltMat()]},30,false);
+ // two small arrowheads that show a line charm blows both ways
+ inst.arrow=im({geo:(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,.15,0,.13,0,0,.05,0,0, .13,0,0,0,-.15,0,.05,0,0, 0,.15,0,.05,0,0,-.03,.11,0, 0,-.15,0,-.03,-.11,0,.05,0,0],3));g.computeVertexNormals();return g})(),mats:[new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false})]},60,false);
  // shards for shattering charms, and twinkles of light
  inst.shard=im({geo:new T.TetrahedronGeometry(0.13),mats:[new T.MeshStandardMaterial({color:0xffffff,metalness:0.3,roughness:0.15,flatShading:true,envMapIntensity:2})]},420);
+ inst.flare=im({geo:new T.PlaneGeometry(1,1),mats:[additive(glowTex('star'))]},60,false);inst.flare.receiveShadow=false;inst.flare.renderOrder=3;
  inst.spark=im({geo:new T.PlaneGeometry(1,1),mats:[additive(glowTex('star'))]},70,false);inst.spark.receiveShadow=false;inst.spark.renderOrder=3;
  // things still buried under the charms show through as a soft dark shape, like a shadow in the sand
  if(TH.buried){const Bd=TH.buried,mk=(w,h,uv0,uv1,edge)=>{const geo=new T.PlaneGeometry(1,1),a=geo.attributes.uv;for(let i=0;i<a.count;i++)a.setY(i,uv0+a.getY(i)*(uv1-uv0));
@@ -238,6 +252,9 @@ function sync(t,dt){rollBelts(dt);for(const k in inst)if(k!='shard'&&k!='spark')
   const special=o.s>0&&o.s<5||o.s==6;
   if(special)b=Math.max(b,1.12+0.22*(0.5+0.5*Math.sin(t*4+s.ph)));
   if(popping)b=1+Math.max(0,sx-1)*3;
+  // charged: it rises off the board, a size larger, and sways as if it could hardly hold still
+  const lvl=popping?0:o.s==1||o.s==2?1:o.s==4?2:0;
+  if(lvl&&!moving){z+=0.1+0.035*Math.sin(t*2.6+s.ph);rx+=0.1*Math.sin(t*2.1+s.ph);ry+=0.2*Math.sin(t*1.6+s.ph*1.7);if(!sel){sx*=lvl==2?1.06:1.08;sy*=lvl==2?1.06:1.08}b=1.05+0.12*Math.sin(t*9+s.ph)*Math.sin(t*2.3)}
   if(k=='orb')rz+=t*0.8;
   _c.copy(WHITE).multiplyScalar(b);
   const Y=y-oy,sz=(sx+sy)/2;
@@ -254,9 +271,8 @@ function sync(t,dt){rollBelts(dt);for(const k in inst)if(k!='shard'&&k!='spark')
   if(o.s==8&&!popping){_c.setHSL((t*0.3+s.ph)%1,1,0.55);add('halo',x,Y,FLOOR+0.17,0,0,t,1.0,1.0,1,_c);
    _c.setHSL((t*0.3+s.ph+0.5)%1,1,0.62);add('ring',x,Y,z+0.2,0.55*Math.sin(t*1.7+s.ph),0.55*Math.cos(t*1.3+s.ph),t*3,1.1,1.1,1,_c);
    if(Math.random()<dt*2.5&&sparks.length<70)sparks.push({x:x+(Math.random()-.5)*0.7,y:Y+(Math.random()-.5)*0.7,z:z+0.3,life:0.5,max:0.5,r:Math.random()*3})}
-  if(special&&!popping){const gc=TH.specialGlow[o.s]||0xffffff,p=1.1+0.5*Math.sin(t*4+s.ph);_c.set(gc).multiplyScalar(p);add('halo',x,Y,FLOOR+0.17,0,0,t*0.3,1,1,1,_c);
-   if(o.s==1||o.s==2){_c.setRGB(1,0.85,0.55).multiplyScalar(0.45+0.3*Math.sin(t*6+s.ph));const a=o.s==2?Math.PI/2:0;add('beam',x,Y,z+0.16,0,0,a,1.05,0.7,1,_c);add('beam',x,Y,z+0.14,0,0,a,1.1,2.2,0.4,_c.multiplyScalar(0.22))}
-   if(o.s==4){_c.setHex(0xff7a2a).multiplyScalar(0.8+0.4*Math.sin(t*5));add('ring',x,Y,z+0.18,0.35*Math.sin(t*2),0.35*Math.cos(t*2),t*2,1+0.05*Math.sin(t*6),1+0.05*Math.sin(t*6),1,_c)}}}
+  if(lvl)charge(s,o,x,Y,z,sx,t,lvl);
+  if(special&&!popping&&!lvl){const gc=TH.specialGlow[o.s]||0xffffff,p=1.1+0.5*Math.sin(t*4+s.ph);_c.set(gc).multiplyScalar(p);add('halo',x,Y,FLOOR+0.17,0,0,t*0.3,1,1,1,_c)}}
  // a charm that vanished before its pop finished still breaks apart
  for(const el of prevEls)if(!now.has(el)){const s=st.get(el),o=info.get(el);if(s&&o&&!s.gone&&el.classList.contains('popping')&&s.lx!=null){shatter(s,o);s.gone=true}}
  prevEls=now;
@@ -272,6 +288,24 @@ function sync(t,dt){rollBelts(dt);for(const k in inst)if(k!='shard'&&k!='spark')
  for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.life-=dt;if(p.life<=0){sparks.splice(i,1);continue}const k=Math.sin(Math.PI*(1-p.life/p.max))*(p.big==2?0.66:p.big?0.34:0.32);add('spark',p.x,p.y,p.z,0,0,p.r+t,k,k,k)}
  for(const k in inst){const m=inst[k];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;if(m.geometry.attributes.aSweep)m.geometry.attributes.aSweep.needsUpdate=true}}
 
+/* an upgraded charm is alive with lightning. Level 1 (it clears a line): bolts jump about its surface, and an arrow at each
+   side shows that it blows both ways. Level 2 (it blasts a square): more of them, and a burning ring right round it */
+const _rq=new T.Quaternion(),_ax=new T.Vector3();
+const BOLT={1:[0x58b8ff,0xffffff],2:[0xff8a1e,0xfff0c0,0xff4a08]};
+function charge(s,o,x,y,z,k,t,lvl){const n=lvl==2?4:3,zc=z+0.2;if(!s.bolts)s.bolts=[];
+ const C=(TH.charge||BOLT)[lvl];
+ for(let i=0;i<n;i++){let b=s.bolts[i];
+  // each bolt lives a moment, then strikes again somewhere else on the charm
+  if(!b||t>b.end||t<b.at-1){const born=t+(b?Math.random()*0.07:Math.random()*0.25);b=s.bolts[i]={at:born,end:born+0.13+Math.random()*0.2,v:(Math.random()*4)|0,ax:Math.random()*6.283,ay:Math.random()*6.283,az:Math.random()*6.283,sp:(Math.random()-.5)*5}}
+  if(t<b.at)continue;const u=(t-b.at)/(b.end-b.at),f=(u<.15?u/.15:1-Math.pow((u-.15)/.85,2))*(0.75+0.25*Math.random()),ry=b.ay+b.sp*(t-b.at);
+  _c.setHex(C[0]).multiplyScalar(0.95*f);add('boltS'+b.v,x,y,zc,b.ax,ry,b.az,k,k,k,_c);_c.setHex(C[1]).multiplyScalar(1.5*f);add('bolt'+b.v,x,y,zc,b.ax,ry,b.az,k,k,k,_c)}
+ if(lvl==1){const a=o.s==2?Math.PI/2:0,p=(t*0.9+s.ph)%1,f=Math.sin(Math.PI*p);for(const d of[0,Math.PI]){const q=a+d,r=0.33+0.1*p;_c.setHex(C[0]).lerp(_w.setHex(C[1]),.5).multiplyScalar(1.2*f);add('arrow',x+Math.cos(q)*r,y+Math.sin(q)*r,zc+0.2,0,0,q,1,1,1,_c)}}
+ else{// it leans like a planet's ring, the lean going slowly round, so that it shows as a ring and never as a circle underneath
+  const g=t*0.8+s.ph,rx=-0.92+0.14*Math.sin(g),ry=0.42*Math.cos(g),w=0.8+0.2*Math.sin(t*7+s.ph),zr=zc+0.1;
+  _c.setHex(C[0]).lerp(_w.setHex(C[1]),.22).multiplyScalar(w);add('orbit',x,y,zr,rx,ry,0,1,1,1,_c);_c.setHex(C[2]||C[0]).multiplyScalar(0.42*w);add('orbitG',x,y,zr,rx,ry,0,1,1,1,_c);
+  // and a spark that races round it
+  _rq.setFromEuler(_e.set(rx,ry,0));for(const h of[0,Math.PI]){const a=t*4.2+s.ph+h;_ax.set(Math.cos(a)*.47,Math.sin(a)*.47,0).applyQuaternion(_rq);_c.setRGB(1,.9,.65);add('flare',x+_ax.x,y+_ax.y,zr+_ax.z,0,0,t*3,.24,.24,.24,_c)}}}
+const _w=new T.Color();
 function shatter(s,o){if(s.lx==null)return;const big=o.s>0&&o.s<5,n=Math.round(TIERS[tier].shards*(big?1.8:1)),col=colOf(o);
  for(let i=0;i<n;i++){const a=Math.random()*6.283,v=1.5+Math.random()*2.6;
   shards.push({x:s.lx+Math.cos(a)*0.12,y:s.ly+Math.sin(a)*0.12,z:s.lz+0.25,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:3+Math.random()*4,
