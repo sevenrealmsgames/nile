@@ -186,12 +186,12 @@ const THEME_MAP={
     P(new T.TorusGeometry(0.5,0.09,6,20),1,[0,1.5,0.4],[Math.PI/2.4,0,0]),P(new T.TorusGeometry(0.55,0.1,6,16,Math.PI),0,[0,0.6,-1],[0,Math.PI/2,0]),
     P(new T.SphereGeometry(0.11,8,6),2,[-0.22,2.02,1.07]),P(new T.SphereGeometry(0.11,8,6),2,[0.22,2.02,1.07])],[mat.black,mat.gold,mat.eye]),
    // the great temple at the journey's end: a huge pylon, a hall of columns behind it, colossi and obelisks in front
-   greatTemple:k.merge([...[-1,1].flatMap(s=>[P(new T.CylinderGeometry(6,8.5,26,4,1),0,[s*17,13,0],[0,Math.PI/4,0],[1,1,0.5]),P(box(12,1.4,6),2,[s*17,20,0]),P(box(12.4,1,6.4),3,[s*17,18,0]),
+   greatTemple:(m=>{m.geo.rotateY(Math.PI);return m})(k.merge([...[-1,1].flatMap(s=>[P(new T.CylinderGeometry(6,8.5,26,4,1),0,[s*17,13,0],[0,Math.PI/4,0],[1,1,0.5]),P(box(12,1.4,6),2,[s*17,20,0]),P(box(12.4,1,6.4),3,[s*17,18,0]),
      P(box(4,9,4.5),0,[s*9,4.5,9]),P(box(3.2,3.6,3.2),0,[s*9,10.8,9]),P(new T.CylinderGeometry(2,2.8,3.4,4),2,[s*9,11.2,9],[0,Math.PI/4,0]),
      P(new T.CylinderGeometry(1.1,1.6,22,4),0,[s*26,11,12],[0,Math.PI/4,0]),P(new T.ConeGeometry(1.15,2.4,4),1,[s*26,23.2,12],[0,Math.PI/4,0])]),
     P(box(12,10,4),0,[0,5,-1]),P(box(8,7.5,4.4),4,[0,3.75,-1]),P(box(20,2.6,5),0,[0,22.5,0]),P(box(20.6,0.9,5.4),1,[0,24.3,0]),P(new T.SphereGeometry(2.4,20,12),1,[0,22.6,2.6],[0,0,0],[1.6,0.9,0.3]),
     P(box(46,1.2,60),0,[0,0.6,-30]),...Array.from({length:16},(_,i)=>P(new T.CylinderGeometry(1.4,1.6,16,12),0,[(i%4-1.5)*9,9,-12-Math.floor(i/4)*11])),
-    ...Array.from({length:16},(_,i)=>P(new T.CylinderGeometry(2.1,1.5,1.6,12),1,[(i%4-1.5)*9,17.6,-12-Math.floor(i/4)*11])),P(box(36,2,48),0,[0,19,-28])],[mat.stone,mat.gold,mat.blue,mat.red,mat.dark]),
+    ...Array.from({length:16},(_,i)=>P(new T.CylinderGeometry(2.1,1.5,1.6,12),1,[(i%4-1.5)*9,17.6,-12-Math.floor(i/4)*11])),P(box(36,2,48),0,[0,19,-28])],[mat.stone,mat.gold,mat.blue,mat.red,mat.dark])),   // turned round: the engine points it along the road, and its front should face whoever arrives
    bird:k.merge([P(new T.ConeGeometry(0.15,0.9,3),0,[0,0,0],[Math.PI/2,0,0]),P(box(2.2,0.04,0.5),0,[0,0,0])],[mat.dark]),
    // the village: houses round a well on a low hill by the river
    village:k.merge([P(new T.CylinderGeometry(14,18,3,14),3,[0,1.5,0]),...[[-6,-4,0],[4,-6,1],[7,3,0],[-5,6,1],[0,9,0],[-9,1,1]].map(([x,z,r])=>P(box(4.5,3.4,4),0,[x,4.7,z],[0,r*0.4,0])),
