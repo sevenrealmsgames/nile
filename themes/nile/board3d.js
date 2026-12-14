@@ -13,6 +13,7 @@ const THEME3D={
   env:{top:0xfff4dc,horizon:0xffb45e,bottom:0x2a1a0c,sun:0xfff0c8,panels:0xffe2b0},flash:0xffe6a8},
  tilt:20,           // degrees the board leans away from the player
  sandH:[0,0.07,0.11,0.15],
+ wrapDepth:{3:1.75},   // the pyramid stands taller than the other charms, so its wrapping is deeper
  sandCol:[0,0xd9a24e,0xa8691f,0x7a4512],
  gemColors:[0x5aa0ff,0xffd54a,0xff7ab8,0xffb347,0xff5a4a,0x5fe39a],
  specialGlow:{1:0xffe7a0,2:0xffe7a0,3:0xd8c8ff,4:0xff6a1a,6:0xffe58a},
@@ -35,6 +36,10 @@ const THEME3D={
   const sandTex=k.noiseTex(128,[0xe7c27a,0xc99a52,0xf3dca6],0.5),stoneTex=k.noiseTex(128,[0xd9b77e,0xbf9758,0xead2a0],0.35),
    marbleTex=k.canvasTex(256,256,(x,w,h)=>{x.fillStyle='#f3f0ea';x.fillRect(0,0,w,h);x.strokeStyle='rgba(120,120,140,.35)';x.lineWidth=2;
     for(let i=0;i<7;i++){x.beginPath();let px=Math.random()*w,py=0;x.moveTo(px,py);while(py<h){px+=(Math.random()-.5)*40;py+=20;x.lineTo(px,py)}x.stroke()}}),
+   // old linen: a coarse weave, yellowed and stained, darker where one turn lies over the next
+   bandTex=k.canvasTex(256,64,(x,w,h)=>{x.fillStyle='#f6ecd2';x.fillRect(0,0,w,h);for(let i=0;i<7;i++){const X=(i*61)%w,Y=(i*37)%h,g=x.createRadialGradient(X,Y,0,X,Y,26);g.addColorStop(0,'rgba(160,120,64,.22)');g.addColorStop(1,'rgba(150,112,58,0)');x.fillStyle=g;x.fillRect(0,0,w,h)}
+    for(let i=0;i<w;i+=3){x.fillStyle=i%6?'rgba(90,66,30,.16)':'rgba(255,250,230,.22)';x.fillRect(i,0,1,h)}for(let j=0;j<h;j+=3){x.fillStyle=j%6?'rgba(90,66,30,.20)':'rgba(255,250,230,.26)';x.fillRect(0,j,w,1)}
+    const e=x.createLinearGradient(0,0,0,h);e.addColorStop(0,'rgba(96,66,26,.72)');e.addColorStop(.1,'rgba(96,66,26,.10)');e.addColorStop(.55,'rgba(96,66,26,0)');e.addColorStop(.86,'rgba(96,66,26,.16)');e.addColorStop(1,'rgba(84,56,20,.8)');x.fillStyle=e;x.fillRect(0,0,w,h)},{repeatX:1,repeatY:1}),
    linenTex=k.canvasTex(64,64,(x,w,h)=>{x.fillStyle='#efe2c2';x.fillRect(0,0,w,h);x.strokeStyle='rgba(107,85,48,.35)';for(let i=0;i<w;i+=4){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke()}});
   return{
    lapis:gem(0x2f6fe0,{flatShading:false,roughness:0.12}),
@@ -68,6 +73,7 @@ const THEME3D={
    marbleCrack:new T.MeshPhysicalMaterial({color:0xd8d4cc,map:marbleTex,roughness:0.35,clearcoat:0.4}),
    sand:new T.MeshStandardMaterial({color:0xffffff,map:sandTex,roughness:1,bumpMap:sandTex,bumpScale:4}),
    linen:new T.MeshStandardMaterial({color:0xf2e6c8,map:linenTex,roughness:0.9}),
+   bandage:new T.MeshStandardMaterial({color:0xffffff,map:bandTex,bumpMap:bandTex,bumpScale:1.2,roughness:0.9,side:T.DoubleSide,emissive:0x3a3122}),
    feather:new T.MeshStandardMaterial({color:0xfffaf0,roughness:0.6,emissive:0x3a3020,side:T.DoubleSide}),
    faience:gem(0x22b5b0,{flatShading:false,roughness:0.2}),
    // a soft shadow for charms that float
@@ -160,6 +166,19 @@ const THEME3D={
   const block=(w,h,r,bev)=>{const s=new T.Shape(),a=w/2;s.moveTo(-a+r,-a);s.lineTo(a-r,-a);s.quadraticCurveTo(a,-a,a,-a+r);s.lineTo(a,a-r);s.quadraticCurveTo(a,a,a-r,a);
    s.lineTo(-a+r,a);s.quadraticCurveTo(-a,a,-a,a-r);s.lineTo(-a,-a+r);s.quadraticCurveTo(-a,-a,-a+r,-a);
    const g=new T.ExtrudeGeometry(s,{depth:h,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:2,curveSegments:4});return g};
+  // a ribbon of cloth along a path. at(u) gives [point, outward direction]; it is a little arched across, and frayed at the edges
+  const ribbon=(n,at,half,seed)=>{const pos=[],uv=[],ix=[],rows=[-1,-.8,.8,1],fr=i=>{const v=Math.sin(i*12.9898+seed*78.233)*43758.5453;return v-Math.floor(v)-.5};let len=0,last=null;
+   for(let i=0;i<=n;i++){const u=i/n,[p,o]=at(u),q=at(Math.min(1,u+.01))[0],b=at(Math.max(0,u-.01))[0],tx=q[0]-b[0],ty=q[1]-b[1],tz=q[2]-b[2];
+    // across the strip: at right angles to its run and to the outward direction
+    let cx=o[1]*tz-o[2]*ty,cy=o[2]*tx-o[0]*tz,cz=o[0]*ty-o[1]*tx;const l=Math.hypot(cx,cy,cz)||1;cx/=l;cy/=l;cz/=l;if(last)len+=Math.hypot(p[0]-last[0],p[1]-last[1],p[2]-last[2]);last=p;
+    rows.forEach((v,k)=>{const edge=Math.abs(v)===1,w=half(u)*v*(edge?1+fr(i*4+k)*.2:1),up=edge?0:.014;pos.push(p[0]+cx*w+o[0]*up,p[1]+cy*w+o[1]*up,p[2]+cz*w+o[2]*up);uv.push(len*2.6+seed*.37,(v+1)/2)});
+    if(i<n)for(let k=0;k<3;k++){const e=i*4+k;ix.push(e,e+4,e+1,e+1,e+4,e+5)}}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g};
+  // once round the charm: y is the height, tilt how far it slants, a0..a1 the part of the turn that is made (0 is the front)
+  const body=y=>Math.pow(Math.max(.05,1-Math.pow(Math.abs(y)/.56,3)),1/2.2);
+  const bandage=(y,tilt,w,a0,a1,lift)=>ribbon(26,u=>{const a=a0+(a1-a0)*u,s=Math.sin(a),c=Math.cos(a),yy=Math.max(-.5,Math.min(.5,y+s*.46*Math.tan(tilt)*.8)),b=body(yy);return[[s*(.455*b+lift),yy,.1+c*(.4*b+lift)],[s*.8,yy*.5,c]]},()=>w/2,y*9+tilt*5+3);
+  // the loose end, hanging from the lowest band and curling away at the tip
+  const loose=()=>ribbon(10,u=>[[.2+u*.17+Math.sin(u*5)*.02,-.3-u*.2,.4-u*.06+Math.sin(u*4.2)*.07],[.25,-.1,1]],u=>.072*(1-.3*u),7);
   const glyph=(g,m)=>[P(new T.BoxGeometry(0.34,0.04,0.03),m,[0,0.12,0.42]),P(new T.TorusGeometry(0.09,0.025,6,16),m,[0,-0.06,0.42]),P(new T.BoxGeometry(0.04,0.2,0.03),m,[-0.2,-0.06,0.42])];
   return{
    stone1:k.merge([P(block(0.74,0.36,0.08,0.05),0),...glyph(0,1)],[M.sandstone,M.stoneDark]),
@@ -173,9 +192,12 @@ const THEME3D={
     P(new T.BoxGeometry(0.06,0.2,0.05),1,[0,-0.2,0.38])],[M.sandstone,M.gold,M.lapis]),
    // the feather of truth
    feather:k.merge([P(new T.SphereGeometry(1,18,10),0,[0,0.02,0.2],[0,0,0.25],[0.13,0.36,0.035]),P(new T.CylinderGeometry(0.014,0.02,0.7,6),1,[0.03,0,0.23],[0,0,0.25])],[M.feather,M.gold]),
-   // linen bands wrapped round a charm
-   wrap:k.merge([P(new T.BoxGeometry(0.98,0.14,0.07),0,[0,0.1,0.42],[0,0,0.62]),P(new T.BoxGeometry(0.98,0.14,0.07),0,[0,-0.1,0.44],[0,0,-0.62]),
-    P(new T.SphereGeometry(0.08,10,8),0,[0,0,0.48])],[M.linen]),
+   // a charm wrapped like a mummy: strips of old linen wound round it, crossing over each other, with frayed edges and one
+   // loose end. A window is left across the middle, like the slit for a mummy's eyes, to show which charm is inside:
+   // it still has to be matched
+   wrap:k.merge([bandage(.41,.1,.17,-2.2,2.2,0),bandage(.235,-.17,.145,-2.2,2.2,.014),bandage(-.225,.18,.15,-2.2,2.2,.004),bandage(-.4,-.1,.17,-2.2,2.2,.012),bandage(.0,.74,.085,-1.4,1.4,.034),loose()].map(g=>P(g,0)),[M.bandage]),
+   // one strip on its own: these fly off when the charm is unwrapped
+   strip:k.merge([P(ribbon(9,u=>{const a=(u-.5)*2.6;return[[Math.sin(a)*.2,0,Math.cos(a)*.2-.12],[Math.sin(a),0,Math.cos(a)]]},u=>.072*(1-.25*Math.pow(Math.abs(u*2-1),3)),11),0)],[M.bandage]),
    sand:k.merge([P(block(0.86,0.02,0.16,0.05),0,[0,0,0.05])],[M.sand])/* spans z 0..0.12; the engine stretches it to each sand depth */}},
 
  /* the tray: sandstone slab, raised carved rim painted with the band of colours, gold-rimmed medallions at the corners */

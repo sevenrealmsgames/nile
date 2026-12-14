@@ -261,7 +261,9 @@ function sync(t,dt){rollBelts(dt);for(const k in inst)if(k!='shard'&&k!='spark')
   add(k,x,Y,z,rx,ry,rz,sx,sy,sz,_c);
   {const im=inst[k],sa=im&&im.geometry.attributes.aSweep;if(sa)sa.setX(im.count-1,hint&&!popping&&hc<0.42?2+(-0.8+1.6*hc/0.42):0)}
   s.lx=x;s.ly=Y;s.lz=z;
-  if(o.lock)add('wrap',x,Y,z-0.02,0,0,0,1,1,1);
+  // wrapped: the binding breathes a little, as if something inside were moving. Once it is undone, its strips fly off
+  if(o.lock){s.wr=true;const br=Math.sin(t*1.5+s.ph),tw=Math.pow(Math.max(0,Math.sin(t*0.7+s.ph*2)),40)*Math.sin(t*46)*0.05;add('wrap',x,Y,z-0.02,rx,ry,tw,1+0.012*br,1,((TH.wrapDepth||{})[o.t]||1)*(1+0.02*br))}
+  else if(s.wr){s.wr=false;unwrap(s)}
   // a hint is a bigger sparkle on each of the two charms, and a faint band of light slides over them
   if(hOn&&!popping){const d=(he-0.5)*0.9,L=2*Math.sqrt(Math.max(0.01,0.17-d*d)),k=Math.sin(Math.PI*he);
    const cid=Math.floor(t*0.45);if(he>0.35&&s.hsc!==cid&&sparks.length<70){s.hsc=cid;sparks.push({x:x+0.2,y:Y+0.22,z:z+0.55,life:0.85,max:0.85,r:Math.random()*3,big:2})}}
@@ -279,8 +281,8 @@ function sync(t,dt){rollBelts(dt);for(const k in inst)if(k!='shard'&&k!='spark')
  // shards fly out toward the player, fall back onto the board, bounce and fade
  const sm=inst.shard;sm.count=0;
  for(let i=shards.length-1;i>=0;i--){const p=shards[i];p.life-=dt;if(p.life<=0){shards.splice(i,1);continue}
-  p.vz-=14*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.z<FLOOR+0.05){p.z=FLOOR+0.05;p.vz*=-0.35;p.vx*=0.6;p.vy*=0.6}
-  p.rx+=p.sx*dt;p.ry+=p.sy*dt;const k=Math.min(1,p.life/0.35)*p.size;_c.set(p.col);add('shard',p.x,p.y,p.z,p.rx,p.ry,0,k,k,k,_c)}
+  p.vz-=(p.g||14)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.z<FLOOR+0.05){p.z=FLOOR+0.05;p.vz*=-0.35;p.vx*=0.6;p.vy*=0.6}
+  p.rx+=p.sx*dt;p.ry+=p.sy*dt;const k=Math.min(1,p.life/0.35)*p.size;_c.set(p.col);add(p.m||'shard',p.x,p.y,p.z,p.rx,p.ry,0,k,k,k,_c)}
  // little stars of light that wink on the charms now and then
  const sp=inst.spark;sp.count=0;
  if(tl.spark&&Math.random()<dt*14&&sparks.length<tl.spark){const list=opts.tiles().filter(o=>o&&o.t>=0);const o=list[Math.floor(Math.random()*list.length)];const s=o&&st.get(o.el);
@@ -306,6 +308,8 @@ function charge(s,o,x,y,z,k,t,lvl){const n=lvl==2?4:3,zc=z+0.2;if(!s.bolts)s.bol
   // and a spark that races round it
   _rq.setFromEuler(_e.set(rx,ry,0));for(const h of[0,Math.PI]){const a=t*4.2+s.ph+h;_ax.set(Math.cos(a)*.47,Math.sin(a)*.47,0).applyQuaternion(_rq);_c.setRGB(1,.9,.65);add('flare',x+_ax.x,y+_ax.y,zr+_ax.z,0,0,t*3,.24,.24,.24,_c)}}}
 const _w=new T.Color();
+function unwrap(s){if(!inst.strip||s.lx==null)return;const n=TIERS[tier].spark>10?9:6;for(let i=0;i<n;i++){const a=i/n*6.283+Math.random()*.5,v=1.3+Math.random()*1.5;
+  shards.push({m:'strip',x:s.lx+Math.cos(a)*.16,y:s.ly+Math.sin(a)*.2,z:s.lz+.36,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:2.6+Math.random()*2.6,g:6,rx:Math.random()*6,ry:Math.random()*6,sx:(Math.random()-.5)*9,sy:(Math.random()-.5)*9,life:1+Math.random()*.5,size:.8+Math.random()*.5,col:0xffffff})}}
 function shatter(s,o){if(s.lx==null)return;const big=o.s>0&&o.s<5,n=Math.round(TIERS[tier].shards*(big?1.8:1)),col=colOf(o);
  for(let i=0;i<n;i++){const a=Math.random()*6.283,v=1.5+Math.random()*2.6;
   shards.push({x:s.lx+Math.cos(a)*0.12,y:s.ly+Math.sin(a)*0.12,z:s.lz+0.25,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:3+Math.random()*4,
