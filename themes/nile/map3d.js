@@ -105,6 +105,28 @@ const THEME_MAP={
   const rockG=(r,seed,sq,det=1)=>D?D.rockGeo(r,det,seed,sq):new T.DodecahedronGeometry(r,0);
   const tuft=(n,w,h)=>Array.from({length:n},(_,i)=>{const g=new T.PlaneGeometry(w,h);g.translate(0,h/2,0);return P(g,0,[Math.sin(i*2.2)*0.25,0,Math.cos(i*2.2)*0.25],[0,i*Math.PI/n,0])});
   const frond=(a,len,lift=0.25)=>{const g=new T.PlaneGeometry(len,1.7,5,1);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+len/2,z=p.getZ(i);p.setY(i,-x*x*0.075+Math.abs(z)*0.25);p.setX(i,x)}g.computeVertexNormals();return P(g,0,[0,0,0],[0,a,lift])};
+  // a block with sloping sides: w0 x d0 at the foot, w1 x d1 at the top, standing on y = 0
+  const slab=(w0,d0,w1,d1,h)=>{const g=new T.BoxGeometry(1,1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const t=p.getY(i)>0;p.setXYZ(i,p.getX(i)*(t?w1:w0),t?h:0,p.getZ(i)*(t?d1:d0))}g.computeVertexNormals();return g};
+  // a painted band round such a block, from height a to height b, following its slope
+  const band=(w0,d0,w1,d1,h,a,b,o=.14)=>{const w=y=>w0+(w1-w0)*y/h+o*2,d=y=>d0+(d1-d0)*y/h+o*2;return slab(w(a),d(a),w(b),d(b),b-a)};
+  // painted reliefs for the great temple's towers, all original: a rising sun, a river boat, lotus flowers and cats
+  const reliefTex=k.canvasTex(512,704,(x,w,h)=>{x.fillStyle='#e2c288';x.fillRect(0,0,w,h);for(let i=0;i<900;i++){x.fillStyle=i%2?'rgba(120,80,30,.07)':'rgba(255,240,200,.1)';x.fillRect(Math.random()*w,Math.random()*h,9,4)}
+   const R='#a83a20',B='#1f4f94',G='#d89a22',K2='#5a3414',N='#2f7a5a',line=(c,lw,f)=>{x.strokeStyle=c;x.lineWidth=lw;x.lineCap='round';x.beginPath();f();x.stroke()},fill=(c,f)=>{x.fillStyle=c;x.beginPath();f();x.fill();x.strokeStyle=K2;x.lineWidth=3;x.stroke()};
+   for(const y of[8,236,470,690]){x.fillStyle=B;x.fillRect(0,y,w,7);x.fillStyle=R;x.fillRect(0,y+9,w,4)}
+   // the sun over the hills, with rays that end in little hands of light
+   for(let i=0;i<11;i++){const a=Math.PI*(i+.5)/11;line(G,6,()=>{x.moveTo(256-Math.cos(a)*76,150-Math.sin(a)*76);x.lineTo(256-Math.cos(a)*118,150-Math.sin(a)*112)})}fill(R,()=>x.arc(256,150,60,0,7));line(G,5,()=>x.arc(256,150,46,0,7));
+   for(const q of[-1,1])fill(N,()=>{x.moveTo(256,232);x.quadraticCurveTo(256+q*130,120,256+q*244,232);x.closePath()});
+   // a boat on the water
+   for(let j=0;j<3;j++)line(B,5,()=>{for(let i=0;i<=26;i++)x[i?'lineTo':'moveTo'](8+i*19,428+j*14+(i%2?5:-5))});
+   fill(R,()=>{x.moveTo(70,372);x.quadraticCurveTo(110,422,256,420);x.quadraticCurveTo(402,422,442,360);x.quadraticCurveTo(420,396,256,396);x.quadraticCurveTo(110,398,70,372)});line(K2,7,()=>{x.moveTo(256,396);x.lineTo(256,258)});fill('#f6ead0',()=>{x.moveTo(262,262);x.quadraticCurveTo(370,300,350,384);x.lineTo(262,384);x.closePath()});fill(G,()=>{x.moveTo(250,274);x.lineTo(178,384);x.lineTo(250,384);x.closePath()});
+   // two seated cats either side of a lotus
+   for(const q of[-1,1]){const X=d=>256+q*d;fill(K2,()=>{x.moveTo(X(150),676);x.quadraticCurveTo(X(226),676,X(206),600);x.quadraticCurveTo(X(190),556,X(150),546);x.lineTo(X(146),516);x.lineTo(X(130),532);x.lineTo(X(110),516);x.lineTo(X(104),552);x.quadraticCurveTo(X(112),574,X(126),578);x.lineTo(X(118),676);x.closePath()});line(G,7,()=>{x.moveTo(X(112),580);x.lineTo(X(152),576)});x.fillStyle=G;x.beginPath();x.arc(X(120),548,5,0,7);x.fill();line(K2,9,()=>{x.moveTo(X(206),668);x.quadraticCurveTo(X(244),650,X(230),604)})}
+   line(N,8,()=>{x.moveTo(256,680);x.lineTo(256,590)});for(const[d,c]of[[-44,B],[44,B],[-24,R],[24,R],[0,G]])fill(c,()=>{x.moveTo(256,598);x.quadraticCurveTo(256+d-16,556,256+d,512);x.quadraticCurveTo(256+d+16,556,256,598)})},{repeatX:1,repeatY:1});
+  // a column of small painted signs, for the obelisks
+  const signTex=k.canvasTex(64,512,(x,w,h)=>{x.fillStyle='#ead2a0';x.fillRect(0,0,w,h);const C=['#a83a20','#1f4f94','#2f7a5a','#8a5a1a'];for(let i=0;i<13;i++){const y=22+i*38;x.fillStyle=x.strokeStyle=C[i%4];x.lineWidth=5;x.beginPath();const m=i%5;if(m==0){x.arc(32,y,11,0,7);x.fill()}else if(m==1){x.moveTo(14,y+8);x.lineTo(24,y-8);x.lineTo(34,y+8);x.lineTo(44,y-8);x.lineTo(50,y+6);x.stroke()}else if(m==2){x.moveTo(32,y-13);x.lineTo(46,y+10);x.lineTo(18,y+10);x.closePath();x.fill()}else if(m==3){x.moveTo(16,y);x.quadraticCurveTo(32,y-18,48,y);x.quadraticCurveTo(32,y+18,16,y);x.stroke()}else{x.fillRect(16,y-10,32,6);x.fillRect(16,y+3,32,6)}}},{repeatX:1,repeatY:1});
+  for(const t of[reliefTex,signTex])t.wrapS=t.wrapT=T.ClampToEdgeWrapping;
+  // smooth clay (engine/sculpt3d.js) for the great statues
+  const SC=window.Sculpt3D?window.Sculpt3D(T):null,clay=(key,ops)=>{const g=SC.clay('nile-'+key,{cell:.155,ops,col:()=>[1,1,1]}).clone();for(const n of Object.keys(g.attributes))if(!['position','normal','uv'].includes(n))g.deleteAttribute(n);return g};
   return{
    // palm: trunk and crown are separate so the crown can sway in the wind
    palmTrunk:k.merge([P(trunkGeo,0,[0,3.5,0])],[trunkMat]),
@@ -172,9 +194,9 @@ const THEME_MAP={
     return{boat:boatOf('sail'),boatDock:boatOf('dock'),boatWorn:boatOf('worn')}})(),
    // trestles that hold a boat up on land
    cradle:k.merge([...[-1.9,1.7].flatMap(z=>[P(box(3.4,.22,.3),0,[0,.18,z]),P(box(.2,1.5,.26),0,[-1.25,.8,z],[0,0,.32]),P(box(.2,1.5,.26),0,[1.25,.8,z],[0,0,-.32])]),P(box(.16,.16,4.4),0,[0,.34,-.1]),...[[2.6,.2,1.2,.3],[2.9,.2,.6,.1],[2.75,.42,.9,.22]].map(([x,y,z,r])=>P(box(.3,.18,2.6),1,[x,y,z],[0,r,0])),P(new T.CylinderGeometry(.35,.28,.6,10),1,[-2.7,.3,1.4])],[mat.wood,mat.trunk]),
-   // the gate at the end of each chapter: two leaning towers and a lintel, painted bands, gold on top
-   gate:k.merge([...[-1,1].flatMap(s=>[P(new T.CylinderGeometry(2.6,3.6,11,4,1),0,[s*7.5,5.5,0],[0,Math.PI/4,0],[1,1,0.55]),P(box(5.4,0.8,3),2,[s*7.5,8.6,0]),P(box(5.6,0.6,3.2),3,[s*7.5,7.6,0])]),
-    P(box(11,1.6,2.4),0,[0,9.8,0]),P(box(11.4,0.5,2.6),1,[0,10.8,0]),P(new T.SphereGeometry(1,16,10),1,[0,9.9,1.25],[0,0,0],[1.2,0.8,0.3])],[mat.stone,mat.gold,mat.blue,mat.red]),
+   // the gate at the end of each chapter: two sloping towers and a lintel, painted bands that follow the slope, gold on top
+   gate:k.merge([...[-1,1].flatMap(s=>{const W=[5.2,3.2,3.8,2.2,11.5],x=s*7.5;return[P(slab(...W),0,[x,-.5,0]),P(band(...W,7.6,8.2,.08),3,[x,7.1,0]),P(band(...W,8.2,9.1,.08),2,[x,7.7,0]),P(slab(3.9,2.3,4.9,3.2,.8),0,[x,11,0]),P(box(5.1,.35,3.4),1,[x,11.9,0])]}),
+    P(box(11.6,1.6,2.0),0,[0,9.8,0]),P(slab(11.4,2.1,11.6,3,.7),0,[0,10.6,0]),P(box(11.7,.35,3.1),1,[0,11.4,0]),P(new T.SphereGeometry(1,16,10),1,[0,9.8,1.0],[0,0,0],[1,1,.35]),...[-1,1].flatMap(s=>[P(slab(3.4,.2,2.6,.2,.5),2,[s*2.7,9.8,1.02],[0,0,s*.06]),P(slab(2.7,.2,2,.2,.45),3,[s*2.3,9.35,1.02],[0,0,s*.06])])],[mat.stone,mat.gold,mat.blue,mat.red]),
    bridge:k.merge([P(box(7,0.8,1),0,[0,0,0]),P(box(0.6,1,1),0,[-3.2,0.8,0]),P(box(0.6,1,1),0,[3.2,0.8,0])],[mat.stone]),
    pier:k.merge([P(box(5,1,2.2),0,[0,0,0])],[mat.stone]),
    // a level marker: stone pedestal with a round cap that shows locked, done or current
@@ -185,13 +207,44 @@ const THEME_MAP={
     P(new T.ConeGeometry(0.22,0.5,4),0,[-0.32,2.5,0.5],[0,0,0.2]),P(new T.ConeGeometry(0.22,0.5,4),0,[0.32,2.5,0.5],[0,0,-0.2]),
     P(new T.TorusGeometry(0.5,0.09,6,20),1,[0,1.5,0.4],[Math.PI/2.4,0,0]),P(new T.TorusGeometry(0.55,0.1,6,16,Math.PI),0,[0,0.6,-1],[0,Math.PI/2,0]),
     P(new T.SphereGeometry(0.11,8,6),2,[-0.22,2.02,1.07]),P(new T.SphereGeometry(0.11,8,6),2,[0.22,2.02,1.07])],[mat.black,mat.gold,mat.eye]),
-   // the great temple at the journey's end: a huge pylon, a hall of columns behind it, colossi and obelisks in front
-   greatTemple:(m=>{m.geo.rotateY(Math.PI);return m})(k.merge([...[-1,1].flatMap(s=>[P(new T.CylinderGeometry(6,8.5,26,4,1),0,[s*17,13,0],[0,Math.PI/4,0],[1,1,0.5]),P(box(12,1.4,6),2,[s*17,20,0]),P(box(12.4,1,6.4),3,[s*17,18,0]),
-     P(box(4,9,4.5),0,[s*9,4.5,9]),P(box(3.2,3.6,3.2),0,[s*9,10.8,9]),P(new T.CylinderGeometry(2,2.8,3.4,4),2,[s*9,11.2,9],[0,Math.PI/4,0]),
-     P(new T.CylinderGeometry(1.1,1.6,22,4),0,[s*26,11,12],[0,Math.PI/4,0]),P(new T.ConeGeometry(1.15,2.4,4),1,[s*26,23.2,12],[0,Math.PI/4,0])]),
-    P(box(12,10,4),0,[0,5,-1]),P(box(8,7.5,4.4),4,[0,3.75,-1]),P(box(20,2.6,5),0,[0,22.5,0]),P(box(20.6,0.9,5.4),1,[0,24.3,0]),P(new T.SphereGeometry(2.4,20,12),1,[0,22.6,2.6],[0,0,0],[1.6,0.9,0.3]),
-    P(box(46,1.2,60),0,[0,0.6,-30]),...Array.from({length:16},(_,i)=>P(new T.CylinderGeometry(1.4,1.6,16,12),0,[(i%4-1.5)*9,9,-12-Math.floor(i/4)*11])),
-    ...Array.from({length:16},(_,i)=>P(new T.CylinderGeometry(2.1,1.5,1.6,12),1,[(i%4-1.5)*9,17.6,-12-Math.floor(i/4)*11])),P(box(36,2,48),0,[0,19,-28])],[mat.stone,mat.gold,mat.blue,mat.red,mat.dark])),   // turned round: the engine points it along the road, and its front should face whoever arrives
+   // the great temple at the journey's end: a painted gateway between two sloping towers with flags, seated kings and obelisks
+   // before it, and behind it a hall of columns with a raised roof. It stands on a deep stone terrace, because the ground is
+   // uneven. Built facing +z, then turned round: the engine points it along the road, and it should face whoever arrives
+   greatTemple:(()=>{const H=26,Y=2.8,TW=[15,8,12,5.6,H],A=[],add=(...q)=>A.push(P(...q)),st=mat.stone,fit=t=>[15-3*t,8-2.4*t];
+    // the terrace, and steps up to the gate
+    add(box(45,16,68),0,[0,Y-8,-27]);add(box(45.8,.7,68.8),5,[0,Y-.1,-27]);for(let i=0;i<5;i++)add(box(9.4-i*.2,8,1.3),5,[0,Y-4.3-i*.5,7.9+i*1.2]);for(const s of[-1,1])add(box(1.3,9,7.4),0,[s*5.6,Y-3.6,10.2]);
+    for(const s of[-1,1]){const X=s*13.4;
+     // a tower: sloping walls, painted bands that hug them, a roll moulding and a flaring cornice edged with gold
+     add(slab(...TW),0,[X,Y,0]);add(band(...TW,0,1.5),5,[X,Y,0]);for(const[a,b,m]of[[20.6,21.5,3],[21.5,22.6,2],[22.6,23,1]])add(band(...TW,a,b),m,[X,Y+a,0]);
+     add(slab(12.3,5.9,14.2,7.8,1.7),0,[X,Y+H,0]);add(slab(12.35,5.95,12.75,6.35,.4),1,[X,Y+H-.1,0]);add(box(14.5,.6,8.1),1,[X,Y+H+2,0]);for(let i=0;i<9;i++)add(box(.7,1.1,.1),i%2?2:3,[X+(i-4)*1.36,Y+H+1,3.55],[.5,0,0]);
+     // the painted relief on its face
+     {const t=.43,[,d]=fit(t);add(new T.PlaneGeometry(10.6,14.6),6,[X,Y+H*t,d/2+.09],[-Math.atan(1.2/H),0,0])}
+     // flagstaffs with long pennants
+     for(const o of[-5.2,5.2]){const x=X+o;add(new T.CylinderGeometry(.2,.32,H+9,7),8,[x,Y+(H+9)/2,4.9]);add(new T.SphereGeometry(.42,8,6),1,[x,Y+H+9.2,4.9]);const g=new T.PlaneGeometry(4.4,1.9,6,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)/4.4+.5;p.setXYZ(i,u*4.4,p.getY(i)*(1-u*.55)-u*.5,Math.sin(u*5)*.45)}g.computeVertexNormals();add(g,o*s>0?9:10,[x+.2,Y+H+7.6,4.9])}
+     // an obelisk on a deep foot, with painted signs and a gold tip
+     const ox=s*18.5,oz=15;add(box(4,14,4),0,[ox,Y-8.2,oz]);add(box(4.6,.6,4.6),5,[ox,Y-1.1,oz]);add(slab(2.7,2.7,1.8,1.8,21),0,[ox,Y-.8,oz]);add(new T.ConeGeometry(1.28,2.2,4,1),1,[ox,Y+21.3,oz],[0,Math.PI/4,0]);add(new T.PlaneGeometry(1.3,18),7,[ox,Y+9.4,oz+1.17],[-Math.atan(.45/21),0,0]);
+     // a seated king: throne, body, folded hands on his knees, striped headcloth, beard and collar
+     const kx=s*9.6,kz=9.4,q=1.22,K=(g,m,x=0,y=0,z=0,r=[0,0,0])=>add(g,m,[kx+x*q,Y+.4+y*q,kz+z*q],r,[q,q,q]);add(box(5.4,10,7),0,[kx,Y-4.6,kz+.3]);add(box(5.7,.5,7.3),1,[kx,Y+.2,kz+.3]);
+     K(box(3.6,3.4,3),0,0,1.7,-1);K(box(3.6,3,.7),0,0,4.6,-2.2);K(box(3.7,.35,3.1),2,0,3.3,-1);
+     if(SC){const L=SC.limb,B=SC.blob;
+      K(clay('king',[B([0,4.9,-1.1],[1.12,1.35,.72],.25),B([0,3.7,-.9],[1.0,.5,.85],.2),L([.9,5.75,-1.1],[1.5,5.5,-1.0],.5,.42,.2).both(),L([1.5,5.5,-1.0],[1.42,4.3,-.5],.38,.32,.12).both(),L([1.42,4.3,-.5],[.72,3.95,.95],.31,.26,.1).both(),B([.68,3.92,1.15],[.28,.16,.42],.08).both(),L([.6,3.55,-.6],[.66,3.5,1.1],.52,.44,.15).both(),L([.66,3.4,1.15],[.66,.5,1.05],.42,.33,.15).both(),B([.66,.2,1.45],[.36,.22,.72],.1).both(),L([0,5.9,-1.1],[0,6.5,-1.0],.42,.4,.15),B([0,7.15,-.85],[.68,.82,.72],.1),B([0,7.0,-.12],[.1,.2,.14],.06),B([0,6.68,-.2],[.26,.08,.1],.05),B([.26,7.28,-.2],[.16,.07,.1],.04).dig().both()]),0);
+      K(clay('cloth',[B([0,7.55,-1.0],[.92,.62,.86],.15),B([.82,6.75,-1.05],[.34,.95,.5],.2).both(),L([.72,6.2,-.6],[.6,5.3,-.28],.28,.2,.12).both(),B([0,6.3,-1.6],[.7,1,.4],.2)]),2);
+      K(new T.TorusGeometry(.8,.13,6,20,Math.PI),1,0,7.35,-.62,[.12,0,0]);K(new T.CylinderGeometry(.16,.22,.95,8),2,0,6.1,-.2,[.12,0,0]);K(new T.TorusGeometry(.72,.2,6,20),1,0,5.95,-.95,[1.25,0,0]);K(new T.ConeGeometry(.14,.5,6),1,0,8.0,-.2,[.3,0,0]);for(const e of[-1,1])K(new T.SphereGeometry(.09,8,6),4,e*.26,7.27,-.2)}
+     else{K(box(2.4,3,1.6),0,0,4.9,-1);K(box(2.4,3.3,1),0,0,1.7,1);K(box(1.5,1.6,1.4),0,0,7.1,-.9);K(box(2,1.9,1),2,0,7.2,-1.4)}
+     // the doorway's side, with painted stripes, and a tall cedar door standing open
+     add(box(2.8,16.4,6.6),0,[s*4.9,Y+8.2,0]);for(const[y,m]of[[3,2],[6.4,3],[9.8,2],[13.2,3]])add(box(2.9,.7,6.7),m,[s*4.9,Y+y,0]);add(box(.4,14.6,3.4),8,[s*3.2,Y+7.4,4.6],[0,s*-.32,0]);for(const y of[3,7.4,11.8])add(box(.5,.7,3.5),1,[s*3.2,Y+y,4.6],[0,s*-.32,0]);
+     // the winged sun over the gate: three rows of feathers each side
+     for(const[j,l,m]of[[0,5.4,2],[1,4.3,3],[2,3.1,1]])add(slab(l,.35,l*.8,.35,.62),m,[s*(1+l/2),Y+18.4-j*.66,3.62],[0,0,s*.07]);
+     // the hall's outer columns, with painted feet and flower capitals, the beam they carry, and the wall behind them
+     for(let i=0;i<8;i++){const z=-9.5-i*6.3,x=s*18.6;add(new T.CylinderGeometry(1.5,1.6,.7,12),5,[x,Y+.6,z]);add(new T.CylinderGeometry(.98,1.22,10.4,12),0,[x,Y+6,z]);add(new T.CylinderGeometry(1.2,1.24,1.5,12),2,[x,Y+1.9,z]);add(new T.CylinderGeometry(1.06,1.08,.5,12),3,[x,Y+10.4,z]);add(new T.CylinderGeometry(1.85,1.0,1.9,12),11,[x,Y+12,z]);add(new T.CylinderGeometry(1.9,1.85,.3,12),1,[x,Y+13.1,z])}
+     add(box(2.6,1.7,49),0,[s*18.6,Y+14.1,-31.5]);add(box(2.75,.5,49.1),3,[s*18.6,Y+14.2,-31.5]);add(box(1.2,13.4,50),0,[s*13,Y+6.7,-31.5]);for(const[y,m]of[[1.2,2],[10.6,3],[11.4,2]])add(box(1.3,.6,50.1),m,[s*13,Y+y,-31.5]);
+     for(let i=0;i<6;i++)add(box(.3,2.1,2.4),4,[s*8.1,Y+18.4,-13.5-i*7.2]);
+     add(slab(1.6,50.5,2.9,51.8,1.2),0,[s*19.8,Y+15.8,-31.5]);add(box(.5,.5,52),1,[s*21.1,Y+17.1,-31.5])}
+    // the gate: the dark way in, its lintel and cornice, and the sun
+    add(box(7,15.6,3),4,[0,Y+7.8,-1]);add(box(12.8,4.2,6.9),0,[0,Y+18.3,0]);add(box(12.9,.5,7),3,[0,Y+16.5,0]);add(slab(12.8,6.9,14,8.6,1.5),0,[0,Y+20.4,0]);add(box(14.1,.5,8.8),1,[0,Y+22.1,0]);add(new T.SphereGeometry(1.5,18,12),1,[0,Y+18.1,3.6],[0,0,0],[1,1,.4]);add(new T.TorusGeometry(1.62,.16,6,24),3,[0,Y+18.1,3.7]);
+    // the hall: roof, the raised middle with its windows, back wall and a gold-tipped shrine on top
+    add(box(42,1.1,51),0,[0,Y+15.5,-31.5]);add(box(16,4.6,46),0,[0,Y+18.3,-31.5]);add(slab(16.2,46.2,17.8,47.8,1),0,[0,Y+20.6,-31.5]);add(box(18,.45,48),1,[0,Y+21.8,-31.5]);add(box(38,14,1.4),0,[0,Y+7.7,-56]);add(box(16.1,.5,46.1),2,[0,Y+16.8,-31.5]);add(box(9,3.4,9),0,[0,Y+23.5,-46]);add(slab(9.2,9.2,10.4,10.4,.8),0,[0,Y+25.2,-46]);add(new T.ConeGeometry(4.6,4,4,1),1,[0,Y+28,-46],[0,Math.PI/4,0]);
+    const cedar=M(0x7a4220,{roughness:.8}),m=k.merge(A,[st,mat.gold,mat.blue,mat.red,mat.dark,M(0xcfa86c,{map:stoneTex}),M(0xffffff,{map:reliefTex,roughness:.9}),M(0xffffff,{map:signTex,roughness:.9}),cedar,M(0xc23a24,{side:T.DoubleSide}),M(0x2a62b0,{side:T.DoubleSide}),M(0x3f8a5a,{roughness:.8})]);m.geo.rotateY(Math.PI);return m})(),
    bird:k.merge([P(new T.ConeGeometry(0.15,0.9,3),0,[0,0,0],[Math.PI/2,0,0]),P(box(2.2,0.04,0.5),0,[0,0,0])],[mat.dark]),
    // the village: houses round a well on a low hill by the river
    village:k.merge([P(new T.CylinderGeometry(14,18,3,14),3,[0,1.5,0]),...[[-6,-4,0],[4,-6,1],[7,3,0],[-5,6,1],[0,9,0],[-9,1,1]].map(([x,z,r])=>P(box(4.5,3.4,4),0,[x,4.7,z],[0,r*0.4,0])),

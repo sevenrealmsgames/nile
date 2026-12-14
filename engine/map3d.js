@@ -165,7 +165,7 @@ function buildMarkers(){const md=M3.models;markers=inst(md.markerBase,NL,true);c
  if(!VC){const vil=inst(md.village,1,true);put(vil,0,v.x,v.y,v.z,0.3);vil.count=1}
  const fin=md[TM.finale||'finale'];if(fin){const L=levelL(NL+3),p=atL(L),q=atL(L-2),gt=inst(fin,1,true);put(gt,0,p.x,pathY(p.u)-0.5,-p.u,Math.atan2(p.x-q.x,-(p.u-q.u)),1);gt.count=1}
  const gate=inst(md.gate,AREAS,true);for(let a=0;a<AREAS;a++){const L=levelL(a*PER+PER-0.5),p=atL(L),y=pathY(p.u);const b=atL(L+1),q=atL(L-1);
-  put(gate,a,p.x,y,-p.u,Math.atan2(b.x-q.x,-(b.u-q.u)),a==AREAS-1?2:1)}gate.count=AREAS}
+  put(gate,a,p.x,y,-p.u,Math.atan2(b.x-q.x,-(b.u-q.u)),a==AREAS-1?2:1)}gate.count=fin?AREAS-1:AREAS}   // the landmark is itself the last gate
 function buildToken(){
  // a living companion if the theme has one (THEME_CAT), or else the plain carved piece
  if(window.THEME_CAT&&window.Sculpt3D&&KIT){token=THEME_CAT.build(KIT,{low:true});token.scale.setScalar(2.7);token.traverse(o=>{if(o.isMesh)o.castShadow=o.castShadow&&tier>0});scene.add(token);return}
