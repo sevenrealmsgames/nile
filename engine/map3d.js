@@ -327,8 +327,12 @@ M3.propIds=()=>Object.keys(propObjs);
 M3.foeKinds=()=>Object.keys(foeObjs);
 
 const _pv=new T.Vector3();
-function pinOverlay(){const far=Math.min(scene.fog.far*0.8,260*zoom);let any=false;for(const o of overlayItems){_pv.copy(o.p).project(cam);const d=o.p.distanceTo(cam.position);
- const vis=_pv.z<1&&d<far&&Math.abs(_pv.x)<1.15&&_pv.y<1.1&&_pv.y>-1.2;if(vis!==o.shown){o.el.style.display=vis?'':'none';o.shown=vis}if(!vis)continue;
+let edgeR=0,edgeN=0;   // how much of the right-hand edge the round buttons cover
+function pinOverlay(){const far=Math.min(scene.fog.far*0.8,260*zoom);if(!edgeR||++edgeN>60){edgeN=0;const b=opts.view.parentElement&&opts.view.parentElement.querySelector('.vzoom'),r=b&&b.getBoundingClientRect();edgeR=r&&r.width?Math.max(1,W-(r.left-opts.view.getBoundingClientRect().left)+8):1}
+ let any=false;for(const o of overlayItems){_pv.copy(o.p).project(cam);const d=o.p.distanceTo(cam.position);
+ if(o.hw==null&&o.el.firstElementChild)o.hw=o.el.firstElementChild.offsetWidth/2||null;   // half the sign's width, measured once it is on screen
+ // a label is hidden once it reaches the buttons; signs that can step aside (clear) do that instead
+ const vis=_pv.z<1&&d<far&&Math.abs(_pv.x)<1.15&&_pv.y<1.1&&_pv.y>-1.2&&(o.clear||(_pv.x+1)/2*W+(o.hw||0)*clamp(110/d,0.55,1.15)<W-edgeR);if(vis!==o.shown){o.el.style.display=vis?'':'none';o.shown=vis}if(!vis)continue;
  const x=(_pv.x+1)/2*W,y=(1-_pv.y)/2*H,k=clamp(110/d,0.55,1.15);o.sx=x;o.sy=y;o.k=k;if(o.clear==='edge'){const z=10000-Math.round(d*10);if(z!==o.z){o.el.style.zIndex=z;o.z=z}}if(o.clear){any=true;continue}o.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${k.toFixed(3)})`;
  const z=10000-Math.round(d*10);if(z!==o.z){o.el.style.zIndex=z;o.z=z}}
  if(any)clearSigns()}
@@ -339,7 +343,7 @@ function boxOf(o){const c=o.el.firstElementChild;if(!c)return null;if(!o.w){o.w=
 const SIGN_TRIES=[[0,0],[0,-40],[0,-80],[0,-120],[-90,-30],[90,-30],[-150,-60],[150,-60],[0,50],[0,-170],[-90,40],[90,40]];
 function clearSigns(){const busy=[];for(const o of overlayItems)if(o.shown&&o.lvl){const b=boxOf(o);if(b)busy.push(b)}
  if(token){_pv.copy(token.position).project(cam);if(_pv.z<1){const x=(_pv.x+1)/2*W,y=(1-_pv.y)/2*H;busy.push([x-34,y-60,x+34,y+10])}}
- const right=W-(W<700?84:80),hit=(a,m)=>busy.some(b=>a[0]<b[2]+m&&a[2]>b[0]-m&&a[1]<b[3]+m&&a[3]>b[1]-m)||a[2]>right||a[0]<4||a[1]<4;
+ const right=W-(edgeR>1?edgeR:84),hit=(a,m)=>busy.some(b=>a[0]<b[2]+m&&a[2]>b[0]-m&&a[1]<b[3]+m&&a[3]>b[1]-m)||a[2]>right||a[0]<4||a[1]<4;
  for(const o of overlayItems){if(!o.clear||!o.shown)continue;const b=boxOf(o);if(!b)continue;const at=(dx,dy)=>[b[0]+dx,b[1]+dy,b[2]+dx,b[3]+dy];
   if(o.clear==='edge'){const e=b[2]>right?right-b[2]:b[0]<6?6-b[0]:0;o.el.style.transform=`translate(${(o.sx+e).toFixed(1)}px,${o.sy.toFixed(1)}px) scale(${o.k.toFixed(3)})`;continue}
   let pick=!hit(at(o.dx,o.dy),2)?[o.dx,o.dy]:null;
