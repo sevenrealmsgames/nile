@@ -48,6 +48,9 @@ let beltTex=null,beltOff=0,beltPulseT=-9;
 B3.init=function(o){if(!TH)return false;opts=o;N=o.N||8;
  try{canvas=document.createElement('canvas');canvas.className='b3d';canvas.setAttribute('aria-hidden','true');
   R=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){console.warn('3D board off:',e.message);return false}
+ // without its 3D picture the board is the drawn one: the game's own elements were there all the time, and the level goes on
+ if(QY)QY.watch(canvas,{gone(){B3.on=false;document.documentElement.classList.remove('gl3d');o.board.style.transform='';if(o.changed)o.changed()},
+  fresh(){buildEnv();R.shadowMap.needsUpdate=true},back(){B3.on=true;document.documentElement.classList.add('gl3d');layout();if(o.changed)o.changed()}});
  tier=o.tier!=null?o.tier:QY?QY.tier:pickTier();
  R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=TH.light.exposure||1;
  R.shadowMap.enabled=TIERS[tier].shadow>0;R.shadowMap.type=T.PCFShadowMap;
@@ -69,7 +72,7 @@ function buildLights(){const L=TH.light;
  flashL=new T.PointLight(L.flash||0xffffff,0,0,1.4);scene.add(flashL)}
 
 // a small painted sky for the gems to reflect: warm top, sunset horizon, dark sand below, a sun and a few bright panels
-function buildEnv(){const L=TH.light.env,s=new T.Scene();
+function buildEnv(){if(scene.environment)scene.environment.dispose();const L=TH.light.env,s=new T.Scene();
  const geo=new T.SphereGeometry(10,32,16),col=[],c=new T.Color(),top=new T.Color(L.top),hor=new T.Color(L.horizon),bot=new T.Color(L.bottom);
  const p=geo.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)/10;if(y>0)c.copy(hor).lerp(top,Math.pow(y,.6));else c.copy(hor).lerp(bot,Math.min(1,-y*2.5));col.push(c.r,c.g,c.b)}
  geo.setAttribute('color',new T.Float32BufferAttribute(col,3));s.add(new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));
@@ -138,7 +141,7 @@ function buildModels(){const M=TH.materials(KIT);
   if(Bd.edge){inst.bur1e=mk(128,128,0,1,1);inst.burTope=mk(128,256,0.5,1,1);inst.burBote=mk(128,256,0,0.5,1)}}}
 
 /* ---------- sizes: the canvas sits centred on the board, a bit larger, with a matching camera ---------- */
-function layout(){const b=opts.board;W=b.clientWidth;if(!W)return;cw=W/N;tilt=(TH.tilt||20)*Math.PI/180;P=W*2.3;
+function layout(){if(!B3.on)return;const b=opts.board;W=b.clientWidth;if(!W)return;cw=W/N;tilt=(TH.tilt||20)*Math.PI/180;P=W*2.3;
  const cwid=Math.round(W*1.5),chei=Math.round(W*1.5);
  canvas.style.width=cwid+'px';canvas.style.height=chei+'px';
  canvas.style.left=Math.round(b.offsetLeft+W/2-cwid/2)+'px';canvas.style.top=Math.round(b.offsetTop+b.offsetHeight/2-chei/2)+'px';
@@ -341,7 +344,7 @@ let _shade=null;function shadeTex(){if(_shade)return _shade;const n=128,c=docume
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=Math.abs(i/(n-1)*2-1),b=Math.abs(j/(n-1)*2-1),r=Math.pow(a*a*a*a+b*b*b*b,.25),k=Math.max(0,Math.min(1,(.97-r)/.3));d.data[(j*n+i)*4+3]=255*k*k*(3-2*k)}
  x.putImageData(d,0,0);_shade=new T.CanvasTexture(c);return _shade}
 function kick(){if(!raf&&B3.on)raf=requestAnimationFrame(frame)}
-function frame(now){raf=0;
+function frame(now){raf=0;if(!B3.on)return;
  // while the board is hidden (village open, tab in the background) do nothing but look again a few times a second
  if(document.hidden||!opts.active()||!W){lastT=0;if(!document.hidden)setTimeout(kick,250);if(!W)layout();return}
  const dt=lastT?Math.min(0.05,(now-lastT)/1000):0.016;
